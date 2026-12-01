@@ -24,6 +24,19 @@ export default function SettingsAndHealth() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copiedKey, setCopiedKey] = useState(null);
+  const [restartingWa, setRestartingWa] = useState(false);
+
+  const handleRestartWhatsApp = async () => {
+    setRestartingWa(true);
+    try {
+      await crmApi.restartWhatsApp();
+      await fetchHealth();
+    } catch (err) {
+      alert(err.message || "Failed to restart WhatsApp instance");
+    } finally {
+      setRestartingWa(false);
+    }
+  };
 
   const fetchHealth = async () => {
     setLoading(true);
@@ -70,18 +83,44 @@ export default function SettingsAndHealth() {
                 <span className="text-[11px] font-bold uppercase tracking-wider">
                   Evolution API
                 </span>
-                <Server className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <Server
+                  className={`w-5 h-5 ${
+                    health?.services?.evolutionApi?.status === "open"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-amber-500"
+                  }`}
+                />
               </div>
-              <div className="mt-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span className="font-bold text-sm text-slate-900 dark:text-white">
-                    RNchat Instance
-                  </span>
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full ${
+                        health?.services?.evolutionApi?.status === "open"
+                          ? "bg-emerald-500 animate-pulse"
+                          : health?.services?.evolutionApi?.status === "connecting"
+                          ? "bg-amber-500 animate-ping"
+                          : "bg-rose-500"
+                      }`}
+                    ></span>
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">
+                      RNchat ({health?.services?.evolutionApi?.status || "checking..."})
+                    </span>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
-                  v2.3.7 • Baileys Multi-Device
-                </p>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                    Auto-Heal Watchdog ON
+                  </p>
+                  <button
+                    type="button"
+                    disabled={restartingWa}
+                    onClick={handleRestartWhatsApp}
+                    className="px-2.5 py-1 rounded-lg bg-[#DCEBFF] dark:bg-rn-900/60 text-slate-900 dark:text-white text-[11px] font-semibold hover:opacity-90 transition-opacity"
+                  >
+                    {restartingWa ? "Reconnecting..." : "Reconnect"}
+                  </button>
+                </div>
               </div>
             </CardContent>
           </Card>

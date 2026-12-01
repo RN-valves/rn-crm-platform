@@ -194,8 +194,9 @@ export const crmApi = {
     apiRequest(`/followups/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
 
   // System
-  getSystemHealth: () => apiRequest("/system/health"),
+  getSystemHealth: () => apiRequest("/system/health", { noCache: true }),
   getAuditLogs: () => apiRequest("/system/audit-logs"),
+  restartWhatsApp: () => apiRequest("/system/restart-whatsapp", { method: "POST" }),
 
   // Sales Executives & Territory Manager
   getSalesExecutives: () => apiRequest("/sales-executives"),

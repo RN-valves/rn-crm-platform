@@ -25,6 +25,7 @@ import { backfillUntouchedLeadFollowups } from "./models/Lead.js";
 import { setupIncomingMessageWorker } from "./workers/incomingMessageWorker.js";
 import { setupAiProcessingWorker } from "./workers/aiProcessingWorker.js";
 import { setupOutgoingMessageWorker } from "./workers/outgoingMessageWorker.js";
+import { evolutionClient } from "./services/evolution/evolutionClient.js";
 
 const app = express();
 
@@ -150,6 +151,9 @@ async function bootstrap() {
   } catch (workerErr: any) {
     console.warn("⚠️ [Workers] BullMQ workers start notice:", workerErr.message);
   }
+
+  // 4. Start Evolution API Self-Healing Watchdog (auto-recovers stuck 'connecting' Baileys sockets)
+  evolutionClient.startWatchdog(90000);
 
   // Graceful Shutdown
   const shutdown = async (signal: string) => {

@@ -236,6 +236,75 @@ export class EvolutionClient {
       return { state: "unreachable", instance: this.instanceName };
     }
   }
+
+  /**
+   * Non-destructive restart of Baileys socket (preserves QR session credentials)
+   */
+  async restartInstance(): Promise<{ success: boolean; state: string; error?: string }> {
+    if (!this.apiKey) {
+      return { success: true, state: "open (mock)" };
+    }
+
+    try {
+      await fetch(`${this.baseUrl}/instance/restart/${this.instanceName}`, {
+        method: "POST",
+        headers: { apikey: this.apiKey },
+      });
+      await new Promise((r) => setTimeout(r, 3500));
+      const next = await this.getConnectionState();
+      if (next.state !== "open") {
+        await fetch(`${this.baseUrl}/instance/connect/${this.instanceName}`, {
+          headers: { apikey: this.apiKey },
+        }).catch(() => {});
+        await new Promise((r) => setTimeout(r, 2000));
+        const afterConnect = await this.getConnectionState();
+        return { success: afterConnect.state === "open", state: afterConnect.state };
+      }
+      return { success: true, state: next.state };
+    } catch (err: any) {
+      return { success: false, state: "unreachable", error: err.message };
+    }
+  }
+
+  /**
+   * Background Self-Healing Watchdog:
+   * Checks RNchat Baileys socket every 90s; if stuck in "connecting" twice in a row,
+   * automatically triggers POST /instance/restart/RNchat so WhatsApp replies never stall.
+   */
+  startWatchdog(intervalMs: number = 90000): void {
+    let connectingStreak = 0;
+    const checkAndHeal = async () => {
+      try {
+        const { state } = await this.getConnectionState();
+        if (state === "open") {
+          connectingStreak = 0;
+          return;
+        }
+        if (state === "connecting") {
+          connectingStreak += 1;
+          console.warn(
+            `⚠️ [EvolutionWatchdog] Instance '${this.instanceName}' is in 'connecting' state (streak=${connectingStreak}).`
+          );
+          if (connectingStreak >= 2) {
+            console.log(
+              `🔄 [EvolutionWatchdog] Auto-restarting stuck instance '${this.instanceName}'...`
+            );
+            const res = await this.restartInstance();
+            console.log(
+              `✅ [EvolutionWatchdog] Auto-restart result for '${this.instanceName}': state='${res.state}'`
+            );
+            connectingStreak = 0;
+          }
+        }
+      } catch (e: any) {
+        console.warn(`[EvolutionWatchdog] Check notice: ${e.message}`);
+      }
+    };
+
+    // Initial check 10s after server boot, then every 90s
+    setTimeout(checkAndHeal, 10000);
+    setInterval(checkAndHeal, intervalMs);
+  }
 }
 
 export const evolutionClient = new EvolutionClient();

@@ -74,3 +74,17 @@ export async function getAuditLogs(req: Request, res: Response): Promise<void> {
     });
   }
 }
+
+export async function restartWhatsAppInstance(_req: Request, res: Response): Promise<void> {
+  try {
+    const result = await evolutionClient.restartInstance();
+    res.status(200).json({
+      success: result.success,
+      instance: config.EVOLUTION_INSTANCE_NAME,
+      state: result.state,
+      error: result.error || null,
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || "Failed to restart WhatsApp socket" });
+  }
+}
