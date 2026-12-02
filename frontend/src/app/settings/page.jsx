@@ -56,7 +56,7 @@ function upsertRow(ss, l) {
   var tabName = isEcomm ? "E-Commerce Leads" : "Sheet1";
   var headers = isEcomm
     ? ["Lead ID", "Created At", "Inquiry Type", "Customer Name", "Phone", "E-Commerce Executive", "Status", "Order Value (INR)", "Notes / Order ID", "Last Updated"]
-    : ["Lead ID", "Created At", "Customer Name", "Firm / Shop Name", "Phone", "Customer Type", "Product Category", "PIN Code", "State / Territory", "Assigned Executive", "Status", "Deal Value (INR)", "Next Follow-up", "Loss Reason", "Latest Remark", "Last Updated"];
+    : ["Lead ID", "Created At", "Customer Name", "Firm / Shop Name", "Phone", "Customer Type", "Product Category", "PIN Code", "Employee Code", "Assigned Executive", "Status", "Deal Value (INR)", "Next Follow-up", "Loss Reason", "Latest Remark", "Last Updated"];
 
   var sheet = ss.getSheetByName(tabName);
   if (!sheet) {
@@ -70,9 +70,10 @@ function upsertRow(ss, l) {
     sheet.setFrozenRows(1);
   }
 
+  var cleanPhone = String(l.phone || "").replace(/^\\+?91[\\s\\-]?/, "");
   var rowValues = isEcomm
-    ? [l.leadNumber, l.createdAt, l.businessType, l.customerName, l.phone, l.assignedExecutive, l.status, l.estimatedValue || 0, l.latestRemark || "", l.updatedAt]
-    : [l.leadNumber, l.createdAt, l.customerName, l.businessName || "", l.phone, l.businessType, l.productCategory, l.pincode || "", l.state || l.city || "", l.assignedExecutive, l.status, l.estimatedValue || 0, l.followupDate || "", l.lossReason || "", l.latestRemark || "", l.updatedAt];
+    ? [l.leadNumber, l.createdAt, l.businessType, l.customerName, cleanPhone, l.assignedExecutive, l.status, l.estimatedValue || 0, l.latestRemark || "", l.updatedAt]
+    : [l.leadNumber, l.createdAt, l.customerName, l.businessName || "", cleanPhone, l.businessType, l.productCategory, l.pincode || "", l.employeeCode || l.state || "", l.assignedExecutive, l.status, l.estimatedValue || 0, l.followupDate || "", l.lossReason || "", l.latestRemark || "", l.updatedAt];
 
   var lastRow = sheet.getLastRow();
   var targetRowIndex = -1;

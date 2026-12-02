@@ -25,10 +25,41 @@ function isEcommerceLead(lead: any): boolean {
   return false;
 }
 
+export function stripIndiaPrefix(phone: string): string {
+  const raw = String(phone || "").trim();
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits.slice(2);
+  }
+  if (digits.length > 10 && raw.startsWith("+91")) {
+    return digits.replace(/^91/, "");
+  }
+  if (digits.length === 10) {
+    return digits;
+  }
+  return raw.replace(/^\+?91[\s\-]?/, "").trim();
+}
+
+export function resolveEmployeeCode(execName: string): string {
+  const norm = String(execName || "").trim().toLowerCase();
+  if (!norm || norm === "unassigned") return "";
+  if (norm.includes("amit") && !norm.includes("patel")) return "ML00009";
+  if (norm.includes("vinod")) return "ML00005";
+  if (norm.includes("danish")) return "582";
+  if (norm.includes("gaurav")) return "RN1009";
+  if (norm.includes("arpita")) return "ML0099";
+  if (norm.includes("khusi") || norm.includes("khushi")) return "ML00000";
+  if (norm.includes("pradeep")) return "RN01140";
+  return "";
+}
+
 export function formatLeadForSheet(lead: any) {
   const isEcomm = isEcommerceLead(lead);
   const notesArr = Array.isArray(lead.internalNotes) ? lead.internalNotes : [];
   const latestNote = notesArr.length > 0 ? notesArr[notesArr.length - 1] : lead.requirementDescription || "";
+  const assignedExec = lead.assignedEmployeeName || "Unassigned";
+  const empCode = lead.employeeCode || resolveEmployeeCode(assignedExec);
+  const cleanPhone10 = stripIndiaPrefix(lead.phone || "");
 
   return {
     leadNumber: lead.leadNumber || String(lead._id || ""),
@@ -42,14 +73,16 @@ export function formatLeadForSheet(lead: any) {
       : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
     customerName: lead.customerName || "Customer",
     businessName: lead.businessName || "",
-    phone: lead.phone || "",
+    phone: cleanPhone10,
     businessType: lead.businessType || (isEcomm ? "Personal Use" : "Dealer"),
     productCategory: lead.productCategory || "All Categories",
     pincode: lead.pincode || "",
-    city: lead.city || "",
-    state: lead.state || "",
-    assignedExecutive: lead.assignedEmployeeName || "Unassigned",
-    repPhone: lead.repPhone || "",
+    employeeCode: empCode,
+    // Backward-compatible with existing deployed Apps Script (maps column 9 to Employee Code instead of State / Territory)
+    state: empCode,
+    city: "",
+    assignedExecutive: assignedExec,
+    repPhone: stripIndiaPrefix(lead.repPhone || ""),
     status: lead.status || "NEW",
     priority: lead.priority || "MEDIUM",
     estimatedValue: Number(lead.estimatedValue) || 0,

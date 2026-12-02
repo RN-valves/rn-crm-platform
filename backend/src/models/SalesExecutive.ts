@@ -4,6 +4,7 @@ import { getCrmConnection } from "../database/connections.js";
 
 export interface ISalesExecutive extends Document {
   name: string;
+  employeeCode?: string;
   mobile: string;
   area: string;
   state: string;
@@ -22,6 +23,7 @@ export interface ISalesExecutive extends Document {
 const SalesExecutiveSchema = new Schema<ISalesExecutive>(
   {
     name: { type: String, required: true, trim: true },
+    employeeCode: { type: String, default: "", trim: true },
     mobile: { type: String, required: true, trim: true },
     area: { type: String, default: "", trim: true },
     state: { type: String, required: true, trim: true },
@@ -50,6 +52,7 @@ export function getSalesExecutiveModel(): Model<ISalesExecutive> {
 export const INITIAL_SALES_EXECUTIVES = [
   {
     name: "Arpita",
+    employeeCode: "ML0099",
     mobile: "+91 93155 96055",
     area: "Delhi NCR, UP, Bihar & Jharkhand",
     state: "UP / Bihar / Delhi NCR / Jharkhand",
@@ -61,6 +64,7 @@ export const INITIAL_SALES_EXECUTIVES = [
   },
   {
     name: "Amit Kumar Sir",
+    employeeCode: "ML00009",
     mobile: "+91 93151 60881",
     area: "Haryana, Gujarat, Punjab, Odisha & Head Office",
     state: "Haryana / Gujarat / Punjab / Odisha",
@@ -72,6 +76,7 @@ export const INITIAL_SALES_EXECUTIVES = [
   },
   {
     name: "Gaurav",
+    employeeCode: "RN1009",
     mobile: "+91 93155 93842",
     area: "Rajasthan, Madhya Pradesh & Chhattisgarh",
     state: "Rajasthan / MP / Chhattisgarh",
@@ -83,6 +88,7 @@ export const INITIAL_SALES_EXECUTIVES = [
   },
   {
     name: "Vinod",
+    employeeCode: "ML00005",
     mobile: "+91 96433 08980",
     area: "Maharashtra, Kerala & Goa",
     state: "Maharashtra / Kerala / Goa",
@@ -94,6 +100,7 @@ export const INITIAL_SALES_EXECUTIVES = [
   },
   {
     name: "Danish",
+    employeeCode: "582",
     mobile: "+91 93156 00189",
     area: "West Bengal, Assam, Tamil Nadu & Jammu & Kashmir",
     state: "WB / Assam / Tamil Nadu / Jammu & Kashmir",
@@ -105,6 +112,7 @@ export const INITIAL_SALES_EXECUTIVES = [
   },
   {
     name: "Pradeep",
+    employeeCode: "RN01140",
     mobile: "+91 98702 88812",
     area: "Karnataka Region",
     state: "Karnataka",
@@ -116,6 +124,7 @@ export const INITIAL_SALES_EXECUTIVES = [
   },
   {
     name: "Khusi",
+    employeeCode: "ML00000",
     mobile: "+91 80765 55914",
     area: "Andhra Pradesh & Telangana (Hyderabad)",
     state: "Andhra Pradesh / Telangana",
