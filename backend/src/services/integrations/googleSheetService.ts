@@ -218,14 +218,42 @@ export async function bulkSyncAllLeadsToGoogleSheet(leads: any[], overrideWebhoo
   const b2bCount = cleanLeads.filter((l) => l.department === "B2B_SALES").length;
   const ecommerceCount = cleanLeads.filter((l) => l.department === "ECOMMERCE").length;
 
-  const result = await postToAppsScript(
-    targetUrl,
-    {
-      action: "bulk_upsert",
-      leads: cleanLeads,
-    },
-    30000
-  );
+  // Send in fast 25-row batches so Apps Script never hits a 30s timeout even on 1,000+ leads
+  const CHUNK_SIZE = 25;
+  for (let i = 0; i < cleanLeads.length; i += CHUNK_SIZE) {
+    const chunk = cleanLeads.slice(i, i + CHUNK_SIZE);
+    const chunkRes = await postToAppsScript(
+      targetUrl,
+      {
+        action: "bulk_upsert",
+        leads: chunk,
+      },
+      30000
+    );
+    if (!chunkRes.ok) {
+      const Model = getIntegrationSettingModel();
+      await Model.updateOne(
+        { key: "google_sheets" },
+        {
+          $set: {
+            lastSyncStatus: "error",
+            lastSyncMessage: chunkRes.error || "Bulk sync failed",
+          },
+        },
+        { upsert: true }
+      ).catch(() => {});
+
+      return {
+        success: false,
+        syncedCount: i,
+        b2bCount,
+        ecommerceCount,
+        error: chunkRes.error || "Failed to push leads batch to Google Sheet",
+      };
+    }
+  }
+
+  const result: { ok: boolean; error?: string } = { ok: true };
 
   const Model = getIntegrationSettingModel();
   if (result.ok) {
