@@ -53,7 +53,7 @@ const GOOGLE_APPS_SCRIPT_CODE = `function doPost(e) {
 
 function upsertRow(ss, l) {
   var isEcomm = l.department === "ECOMMERCE";
-  var tabName = isEcomm ? "E-Commerce Leads" : "B2B Pipeline Leads";
+  var tabName = isEcomm ? "E-Commerce Leads" : "Sheet1";
   var headers = isEcomm
     ? ["Lead ID", "Created At", "Inquiry Type", "Customer Name", "Phone", "E-Commerce Executive", "Status", "Order Value (INR)", "Notes / Order ID", "Last Updated"]
     : ["Lead ID", "Created At", "Customer Name", "Firm / Shop Name", "Phone", "Customer Type", "Product Category", "PIN Code", "State / Territory", "Assigned Executive", "Status", "Deal Value (INR)", "Next Follow-up", "Loss Reason", "Latest Remark", "Last Updated"];

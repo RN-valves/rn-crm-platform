@@ -32,7 +32,7 @@ export function formatLeadForSheet(lead: any) {
 
   return {
     leadNumber: lead.leadNumber || String(lead._id || ""),
-    sheetTab: isEcomm ? "E-Commerce Leads" : "B2B Pipeline Leads",
+    sheetTab: isEcomm ? "E-Commerce Leads" : "Sheet1",
     department: isEcomm ? "ECOMMERCE" : "B2B_SALES",
     createdAt: lead.createdAt
       ? new Date(lead.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
