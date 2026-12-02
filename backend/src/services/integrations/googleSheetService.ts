@@ -62,6 +62,11 @@ export function formatLeadForSheet(lead: any) {
   };
 }
 
+const DEFAULT_SHEET_WEBHOOK_URL =
+  "https://script.google.com/macros/s/AKfycbxJBZ4a3uqxEK2RQ4BF5M8S_yZ5MYpIYnIoGYR28Qj1jE-Qer5cKQHA1pXfDcVaV1SGAQ/exec";
+const DEFAULT_SHEET_LINK =
+  "https://docs.google.com/spreadsheets/d/166eUgZ50tvTxJw0iQD70zE9Xc6fdGg3Kx6c4WBHwhMw/edit";
+
 async function getActiveSheetConfig() {
   if (cachedConfig && cachedConfig.expiresAt > Date.now()) {
     return cachedConfig;
@@ -70,25 +75,25 @@ async function getActiveSheetConfig() {
   try {
     const Model = getIntegrationSettingModel();
     const doc = await Model.findOne({ key: "google_sheets" }).lean();
-    const envUrl = (process.env.GOOGLE_SHEET_WEBHOOK_URL || "").trim();
+    const envUrl = (process.env.GOOGLE_SHEET_WEBHOOK_URL || DEFAULT_SHEET_WEBHOOK_URL).trim();
 
     const cfg = {
       expiresAt: Date.now() + 15000,
       webhookUrl: (doc?.webhookUrl || envUrl || "").trim(),
-      sheetUrl: (doc?.sheetUrl || "").trim(),
-      isEnabled: doc ? Boolean(doc.isEnabled) : Boolean(envUrl),
+      sheetUrl: (doc?.sheetUrl || DEFAULT_SHEET_LINK).trim(),
+      isEnabled: doc ? Boolean(doc.isEnabled) : true,
       syncB2bLeads: doc?.syncB2bLeads !== false,
       syncEcommerceLeads: doc?.syncEcommerceLeads !== false,
     };
     cachedConfig = cfg;
     return cfg;
   } catch {
-    const envUrl = (process.env.GOOGLE_SHEET_WEBHOOK_URL || "").trim();
+    const envUrl = (process.env.GOOGLE_SHEET_WEBHOOK_URL || DEFAULT_SHEET_WEBHOOK_URL).trim();
     return {
       expiresAt: Date.now() + 5000,
       webhookUrl: envUrl,
-      sheetUrl: "",
-      isEnabled: Boolean(envUrl),
+      sheetUrl: DEFAULT_SHEET_LINK,
+      isEnabled: true,
       syncB2bLeads: true,
       syncEcommerceLeads: true,
     };
