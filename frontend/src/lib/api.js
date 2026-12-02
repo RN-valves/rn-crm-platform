@@ -197,6 +197,11 @@ export const crmApi = {
   getSystemHealth: () => apiRequest("/system/health", { noCache: true }),
   getAuditLogs: () => apiRequest("/system/audit-logs"),
   restartWhatsApp: () => apiRequest("/system/restart-whatsapp", { method: "POST" }),
+  getGoogleSheetsConfig: () => apiRequest("/system/google-sheets", { noCache: true }),
+  updateGoogleSheetsConfig: (data) =>
+    apiRequest("/system/google-sheets", { method: "PUT", body: JSON.stringify(data) }),
+  syncAllLeadsToGoogleSheets: (data = {}) =>
+    apiRequest("/system/google-sheets/sync-all", { method: "POST", body: JSON.stringify(data) }),
 
   // Sales Executives & Territory Manager
   getSalesExecutives: () => apiRequest("/sales-executives"),

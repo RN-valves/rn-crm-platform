@@ -1,5 +1,6 @@
 import { Schema, Document, Model } from "mongoose";
 import { getCrmConnection } from "../database/connections.js";
+import { syncLeadToGoogleSheet } from "../services/integrations/googleSheetService.js";
 
 export type LeadStatus =
   | "NEW"
@@ -145,6 +146,21 @@ LeadSchema.index({ status: 1, priority: 1 });
 LeadSchema.index({ phone: 1, createdAt: -1 });
 LeadSchema.index({ assignedEmployeeId: 1, status: 1 });
 LeadSchema.index({ customerName: "text", businessName: "text", requirementDescription: "text" });
+
+// Real-time Automatic Google Sheets Sync Hooks (Non-blocking background dispatch)
+LeadSchema.post("save", function (doc) {
+  setImmediate(() => {
+    syncLeadToGoogleSheet(doc).catch(() => {});
+  });
+});
+
+LeadSchema.post("findOneAndUpdate", function (doc) {
+  if (doc) {
+    setImmediate(() => {
+      syncLeadToGoogleSheet(doc).catch(() => {});
+    });
+  }
+});
 
 export function getLeadModel(): Model<ILead> {
   const db = getCrmConnection();
