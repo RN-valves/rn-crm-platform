@@ -74,6 +74,52 @@ export class CatalogueDirectory {
     return null;
   }
 
+  /**
+   * Parses single OR multi-category selections like "3 4,5,6", "1, 2 & 5", or "CP and Showers".
+   */
+  static getCategories(input: string): CatalogueCategory[] {
+    const raw = String(input || "").trim();
+    if (!raw) return [];
+
+    const results: CatalogueCategory[] = [];
+    const seen = new Set<string>();
+    const pushUnique = (cat: CatalogueCategory | null) => {
+      if (cat && !seen.has(cat.id)) {
+        seen.add(cat.id);
+        results.push(cat);
+      }
+    };
+
+    // Split on spaces, commas, slashes, plus, ampersand, "and", "aur"
+    const tokens = raw
+      .split(/[\s,;/+&]+|\band\b|\baur\b/i)
+      .map((t) => t.replace(/[^\p{L}\p{N}]/gu, "").trim())
+      .filter(Boolean);
+
+    // If user typed multiple valid option digits (e.g. "3 4,5,6")
+    const digitMatches = tokens.filter((t) => /^[1-7]$/.test(t));
+    if (digitMatches.length > 0) {
+      for (const d of digitMatches) {
+        pushUnique(this.categories[d] || null);
+      }
+      if (results.length > 0) return results;
+    }
+
+    // Also try matching each text token individually (e.g. "CP, Showers")
+    if (tokens.length > 1) {
+      for (const t of tokens) {
+        if (t.length >= 2) {
+          pushUnique(this.getCategory(t));
+        }
+      }
+      if (results.length > 0) return results;
+    }
+
+    // Fallback to single category matcher
+    pushUnique(this.getCategory(raw));
+    return results;
+  }
+
   static getAll(): Record<string, CatalogueCategory> {
     return this.categories;
   }

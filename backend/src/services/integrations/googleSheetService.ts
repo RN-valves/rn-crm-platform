@@ -1,4 +1,7 @@
+import http from "http";
+import https from "https";
 import { getIntegrationSettingModel } from "../../models/IntegrationSetting.js";
+import { getCrmConnection } from "../../database/connections.js";
 import { isCorporateBotNumber } from "../botFilter.js";
 
 let cachedConfig: {
@@ -133,51 +136,172 @@ async function getActiveSheetConfig() {
   }
 }
 
-async function postToAppsScript(webhookUrl: string, payload: any, timeoutMs = 15000): Promise<{ ok: boolean; data?: any; error?: string }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-      redirect: "follow",
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    const rawText = await res.text();
-    let parsed: any = null;
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Native Node.js HTTP/HTTPS request with explicit IPv4 forcing (family: 4)
+ * and proper Google Apps Script 302 redirect handling.
+ * Avoids Node fetch/undici's 10s IPv6 ConnectTimeoutError inside Docker.
+ */
+function requestIpv4WithRedirects(
+  targetUrl: string,
+  method: "POST" | "GET",
+  bodyStr: string | null,
+  timeoutMs: number,
+  redirectsLeft = 5
+): Promise<{ status: number; rawText: string }> {
+  return new Promise((resolve, reject) => {
+    let parsedUrl: URL;
     try {
-      parsed = JSON.parse(rawText);
+      parsedUrl = new URL(targetUrl);
     } catch {
-      parsed = { raw: rawText.slice(0, 200) };
+      return reject(new Error(`Invalid Google Sheet webhook URL: ${targetUrl}`));
     }
-    if (!res.ok || parsed?.success === false) {
-      return {
-        ok: false,
-        error: parsed?.error || `Google Apps Script returned HTTP ${res.status}`,
-      };
+
+    const isHttps = parsedUrl.protocol === "https:";
+    const transport = isHttps ? https : http;
+    const payloadBuf = method === "POST" && bodyStr !== null ? Buffer.from(bodyStr, "utf8") : null;
+
+    const headers: Record<string, string | number> = {
+      Accept: "application/json, text/plain, */*",
+      "User-Agent": "RN-CRM-SheetSync/2.0",
+    };
+    if (payloadBuf) {
+      headers["Content-Type"] = "text/plain;charset=utf-8";
+      headers["Content-Length"] = payloadBuf.length;
     }
-    return { ok: true, data: parsed };
-  } catch (err: any) {
-    clearTimeout(timer);
-    return { ok: false, error: err.message || "Failed to connect to Google Sheet webhook" };
+
+    const req = transport.request(
+      {
+        protocol: parsedUrl.protocol,
+        hostname: parsedUrl.hostname,
+        port: parsedUrl.port ? Number(parsedUrl.port) : isHttps ? 443 : 80,
+        path: `${parsedUrl.pathname}${parsedUrl.search}`,
+        method,
+        headers,
+        family: 4, // Force IPv4 so Docker bridge never stalls on IPv6 AAAA records
+        timeout: timeoutMs,
+      },
+      (res) => {
+        const status = res.statusCode || 0;
+        const location = res.headers.location;
+
+        if (
+          location &&
+          [301, 302, 303, 307, 308].includes(status) &&
+          redirectsLeft > 0
+        ) {
+          res.resume();
+          const nextUrl = new URL(location, parsedUrl).toString();
+          // Google Apps Script responds to POST /exec with 302 -> GET script.googleusercontent.com/macros/echo
+          const nextMethod: "POST" | "GET" =
+            status === 307 || status === 308 ? method : "GET";
+          const nextBody = nextMethod === "POST" ? bodyStr : null;
+          requestIpv4WithRedirects(nextUrl, nextMethod, nextBody, timeoutMs, redirectsLeft - 1)
+            .then(resolve)
+            .catch(reject);
+          return;
+        }
+
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+        res.on("end", () => {
+          resolve({ status, rawText: Buffer.concat(chunks).toString("utf8") });
+        });
+      }
+    );
+
+    req.on("timeout", () => {
+      req.destroy(new Error(`Google Apps Script request timed out after ${timeoutMs}ms`));
+    });
+    req.on("error", (err) => reject(err));
+
+    if (payloadBuf) {
+      req.write(payloadBuf);
+    }
+    req.end();
+  });
+}
+
+async function postToAppsScript(
+  webhookUrl: string,
+  payload: any,
+  timeoutMs = 20000,
+  maxAttempts = 3
+): Promise<{ ok: boolean; data?: any; error?: string }> {
+  const bodyStr = JSON.stringify(payload);
+  let lastError = "Failed to connect to Google Sheet webhook";
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const { status, rawText } = await requestIpv4WithRedirects(
+        webhookUrl,
+        "POST",
+        bodyStr,
+        timeoutMs
+      );
+
+      let parsed: any = null;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        parsed = { raw: rawText.slice(0, 200) };
+      }
+
+      if (status >= 200 && status < 300 && parsed?.success !== false) {
+        return { ok: true, data: parsed };
+      }
+
+      lastError = parsed?.error || `Google Apps Script returned HTTP ${status}`;
+      const isRetryableHttp = status === 429 || status >= 500 || status === 0;
+      if (!isRetryableHttp || attempt === maxAttempts) {
+        return { ok: false, error: lastError };
+      }
+    } catch (err: any) {
+      const code = err?.code || err?.cause?.code || "";
+      const detail = err?.cause?.message || err?.message || "Unknown network error";
+      lastError = code ? `${detail} (${code})` : detail;
+      if (attempt === maxAttempts) {
+        return { ok: false, error: lastError };
+      }
+    }
+
+    // Exponential backoff before retry: 1.5s -> 4s
+    await sleep(attempt === 1 ? 1500 : 4000);
+  }
+
+  return { ok: false, error: lastError };
+}
+
+async function markLeadsSheetSynced(leadIds: any[]): Promise<void> {
+  if (!leadIds.length) return;
+  try {
+    const db = getCrmConnection();
+    if (!db || db.readyState !== 1) return;
+    await db.collection("leads").updateMany(
+      { _id: { $in: leadIds } },
+      { $set: { googleSheetSyncedAt: new Date() } }
+    );
+  } catch {
+    // Non-fatal metadata update
   }
 }
 
 /**
  * Real-time non-blocking single lead upsert (triggered automatically on Lead create/update)
  */
-export async function syncLeadToGoogleSheet(leadDoc: any): Promise<void> {
+export async function syncLeadToGoogleSheet(leadDoc: any): Promise<boolean> {
   try {
-    if (!leadDoc || isCorporateBotNumber(leadDoc.phone)) return;
+    if (!leadDoc || isCorporateBotNumber(leadDoc.phone)) return false;
 
     const cfg = await getActiveSheetConfig();
-    if (!cfg.isEnabled || !cfg.webhookUrl) return;
+    if (!cfg.isEnabled || !cfg.webhookUrl) return false;
 
     const isEcomm = isEcommerceLead(leadDoc);
-    if (isEcomm && !cfg.syncEcommerceLeads) return;
-    if (!isEcomm && !cfg.syncB2bLeads) return;
+    if (isEcomm && !cfg.syncEcommerceLeads) return false;
+    if (!isEcomm && !cfg.syncB2bLeads) return false;
 
     const row = formatLeadForSheet(leadDoc);
     const result = await postToAppsScript(cfg.webhookUrl, {
@@ -187,6 +311,9 @@ export async function syncLeadToGoogleSheet(leadDoc: any): Promise<void> {
 
     const Model = getIntegrationSettingModel();
     if (result.ok) {
+      if (leadDoc._id) {
+        await markLeadsSheetSynced([leadDoc._id]);
+      }
       await Model.updateOne(
         { key: "google_sheets" },
         {
@@ -199,20 +326,86 @@ export async function syncLeadToGoogleSheet(leadDoc: any): Promise<void> {
         },
         { upsert: true }
       ).catch(() => {});
+      return true;
     } else {
+      console.warn(`[GoogleSheetSync] Failed syncing ${row.leadNumber} after retries: ${result.error}`);
       await Model.updateOne(
         { key: "google_sheets" },
         {
           $set: {
             lastSyncStatus: "error",
-            lastSyncMessage: result.error || "Sync failed",
+            lastSyncMessage: `${row.leadNumber}: ${result.error || "Sync failed"}`,
           },
         }
       ).catch(() => {});
+      return false;
     }
   } catch (err: any) {
     console.warn("[GoogleSheetSync] Background sync notice:", err.message);
+    return false;
   }
+}
+
+let catchupTimer: NodeJS.Timeout | null = null;
+let catchupRunning = false;
+
+/**
+ * Periodic auto-catchup worker: finds any recent leads (last 7 days) whose
+ * Google Sheet sync failed or was missed and automatically pushes them.
+ */
+export async function runGoogleSheetCatchupOnce(): Promise<number> {
+  if (catchupRunning) return 0;
+  catchupRunning = true;
+  let synced = 0;
+
+  try {
+    const cfg = await getActiveSheetConfig();
+    if (!cfg.isEnabled || !cfg.webhookUrl) return 0;
+
+    const db = getCrmConnection();
+    if (!db || db.readyState !== 1) return 0;
+
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const pendingLeads = await db
+      .collection("leads")
+      .find({
+        createdAt: { $gte: sevenDaysAgo },
+        $or: [
+          { googleSheetSyncedAt: { $exists: false } },
+          { googleSheetSyncedAt: null },
+          { $expr: { $gt: ["$updatedAt", "$googleSheetSyncedAt"] } },
+        ],
+      })
+      .sort({ createdAt: -1 })
+      .limit(25)
+      .toArray();
+
+    for (const lead of pendingLeads) {
+      const ok = await syncLeadToGoogleSheet(lead);
+      if (ok) synced++;
+    }
+
+    if (synced > 0) {
+      console.log(`✅ [GoogleSheetSync] Catch-up automatically synced ${synced} missed lead(s) to Google Sheets.`);
+    }
+  } catch (err: any) {
+    console.warn("[GoogleSheetSync] Catch-up notice:", err.message);
+  } finally {
+    catchupRunning = false;
+  }
+
+  return synced;
+}
+
+export function startGoogleSheetAutoCatchup(intervalMs = 5 * 60 * 1000): void {
+  if (catchupTimer) return;
+  // First pass 30s after DB init, then every 5 minutes
+  setTimeout(() => {
+    runGoogleSheetCatchupOnce().catch(() => {});
+  }, 30000);
+  catchupTimer = setInterval(() => {
+    runGoogleSheetCatchupOnce().catch(() => {});
+  }, intervalMs);
 }
 
 /**
@@ -238,15 +431,17 @@ export async function bulkSyncAllLeadsToGoogleSheet(leads: any[], overrideWebhoo
     };
   }
 
-  const cleanLeads = (leads || [])
+  const validLeadDocs = (leads || [])
     .filter((l) => !isCorporateBotNumber(l.phone))
     .filter((l) => {
       const isEcomm = isEcommerceLead(l);
       if (isEcomm && !cfg.syncEcommerceLeads) return false;
       if (!isEcomm && !cfg.syncB2bLeads) return false;
       return true;
-    })
-    .map(formatLeadForSheet);
+    });
+
+  const cleanLeads = validLeadDocs.map(formatLeadForSheet);
+  const validLeadIds = validLeadDocs.map((l) => l._id).filter(Boolean);
 
   const b2bCount = cleanLeads.filter((l) => l.department === "B2B_SALES").length;
   const ecommerceCount = cleanLeads.filter((l) => l.department === "ECOMMERCE").length;
@@ -290,6 +485,7 @@ export async function bulkSyncAllLeadsToGoogleSheet(leads: any[], overrideWebhoo
 
   const Model = getIntegrationSettingModel();
   if (result.ok) {
+    await markLeadsSheetSynced(validLeadIds);
     await Model.updateOne(
       { key: "google_sheets" },
       {

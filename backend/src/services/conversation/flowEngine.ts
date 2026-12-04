@@ -1241,8 +1241,18 @@ export class FlowEngine {
       // STATE 11: FORM - INTEREST & FINAL CRM SAVE
       // ----------------------------------------------------
       case "FORM_INTEREST": {
-        const cat = CatalogueDirectory.getCategory(cleanChoice);
-        const interestName = cat ? cat.name : "All Categories";
+        const matchedCats = CatalogueDirectory.getCategories(text || cleanChoice);
+        const cat =
+          matchedCats.length === 1
+            ? matchedCats[0]
+            : matchedCats.length > 1
+            ? null
+            : CatalogueDirectory.getCategory(cleanChoice);
+        const interestList =
+          matchedCats.length > 0
+            ? matchedCats.map((c) => c.name)
+            : [cat ? cat.name : "All Categories"];
+        const interestName = interestList.join(", ");
         session.formData.interestedCategory = interestName;
 
         // 1. Save Lead into CRM Database
@@ -1286,7 +1296,7 @@ export class FlowEngine {
             city: rep.state,
             state: rep.state,
             productCategory: interestName,
-            productInterest: [interestName],
+            productInterest: interestList,
             requirementDescription,
             leadSource: "WhatsApp_Inbound",
             assignedEmployeeName: rep.name,

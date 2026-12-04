@@ -22,6 +22,7 @@ import distributionRoutes from "./routes/distributionRoutes.js";
 import { seedSalesExecutivesIfEmpty } from "./models/SalesExecutive.js";
 import { seedAdminUserIfEmpty } from "./models/User.js";
 import { backfillUntouchedLeadFollowups } from "./models/Lead.js";
+import { startGoogleSheetAutoCatchup } from "./services/integrations/googleSheetService.js";
 import { setupIncomingMessageWorker } from "./workers/incomingMessageWorker.js";
 import { setupAiProcessingWorker } from "./workers/aiProcessingWorker.js";
 import { setupOutgoingMessageWorker } from "./workers/outgoingMessageWorker.js";
@@ -136,6 +137,7 @@ async function bootstrap() {
       await seedSalesExecutivesIfEmpty().catch(() => {});
       await seedAdminUserIfEmpty().catch(() => {});
       await backfillUntouchedLeadFollowups().catch(() => {});
+      startGoogleSheetAutoCatchup(5 * 60 * 1000);
     })
     .catch((dbErr) => {
       console.error("⚠️ [Database] Background initialization warning:", dbErr.message);
