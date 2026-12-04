@@ -89,8 +89,10 @@ async function processMessageDirectly(messageData: any, remoteJid: string, pushN
     textContent = innerMsg.interactiveResponseMessage.body.text;
   } else if (innerMsg?.contactMessage?.displayName) {
     textContent = `[Contact: ${innerMsg.contactMessage.displayName}]`;
-  } else if (innerMsg?.locationMessage) {
-    textContent = innerMsg.locationMessage.name ? `[Location: ${innerMsg.locationMessage.name}]` : "[Location]";
+  } else if (innerMsg?.contactsArrayMessage) {
+    textContent = "[Contact]";
+  } else if (innerMsg?.locationMessage || innerMsg?.liveLocationMessage) {
+    textContent = innerMsg.locationMessage?.name ? `[Location: ${innerMsg.locationMessage.name}]` : "[Location]";
   } else if (innerMsg?.stickerMessage) {
     textContent = "[Sticker]";
   }
@@ -102,12 +104,9 @@ async function processMessageDirectly(messageData: any, remoteJid: string, pushN
       innerMsg?.keepInChatMessage ||
       innerMsg?.pollUpdateMessage
   );
-  if (isSystemNonChatEvent) {
+  if (isSystemNonChatEvent || !textContent.trim()) {
+    // Ignore Baileys encryption key / messageContextInfo-only empty envelopes
     return;
-  }
-
-  if (!textContent.trim()) {
-    textContent = "[Message]";
   }
 
   console.log(`📨 [Direct Pipeline] Received from ${normalizedPhone} (${pushName}): "${textContent}"`);

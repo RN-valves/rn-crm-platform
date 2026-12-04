@@ -16,6 +16,16 @@ const ATLAS_HOST_MAP: Record<string, string> = {
   "inbox.rnvalves.com": "104.21.31.167",
 };
 
+// Prefer IPv4 globally (Docker bridge networks often lack IPv6 routes, causing 'fetch failed' on Google APIs)
+try {
+  dns.setDefaultResultOrder("ipv4first");
+} catch {}
+
+const publicDnsResolver = new dns.Resolver();
+try {
+  publicDnsResolver.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
+} catch {}
+
 const originalLookup = dns.lookup;
 (dns as any).lookup = (hostname: string, options: any, callback: any) => {
   if (typeof options === "function") {
@@ -29,7 +39,26 @@ const originalLookup = dns.lookup;
     }
     return callback(null, ip, 4);
   }
-  return originalLookup(hostname, options, callback);
+
+  const lookupOpts = typeof options === "object" && options !== null ? { ...options, family: options.family || 4 } : { family: 4 };
+  return originalLookup(hostname, lookupOpts, (err: any, address: any, family: any) => {
+    if (!err && address) {
+      return callback(null, address, family);
+    }
+    // Fallback to Google/Cloudflare Public IPv4 DNS if container DNS fails
+    publicDnsResolver.resolve4(hostname, (resErr, addresses) => {
+      if (!resErr && addresses && addresses.length > 0) {
+        if (options && options.all) {
+          return callback(
+            null,
+            addresses.map((ip) => ({ address: ip, family: 4 }))
+          );
+        }
+        return callback(null, addresses[0], 4);
+      }
+      return originalLookup(hostname, options, callback);
+    });
+  });
 };
 
 let crmConnection: Connection;
