@@ -42,7 +42,8 @@ const originalLookup = dns.lookup;
 
   const lookupOpts = typeof options === "object" && options !== null ? { ...options, family: options.family || 4 } : { family: 4 };
   return originalLookup(hostname, lookupOpts, (err: any, address: any, family: any) => {
-    if (!err && address) {
+    const hasValidAddress = Array.isArray(address) ? address.length > 0 : Boolean(address);
+    if (!err && hasValidAddress) {
       return callback(null, address, family);
     }
     // Fallback to Google/Cloudflare Public IPv4 DNS if container DNS fails
