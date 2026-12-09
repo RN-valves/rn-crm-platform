@@ -50,8 +50,8 @@ export function resolveEmployeeCode(execName: string): string {
   if (norm.includes("vinod")) return "ML00005";
   if (norm.includes("danish")) return "582";
   if (norm.includes("gaurav")) return "RN1009";
-  if (norm.includes("arpita")) return "ML0099";
-  if (norm.includes("khusi") || norm.includes("khushi")) return "ML00000";
+  if (norm.includes("arpita")) return "RN00722";
+  if (norm.includes("khusi") || norm.includes("khushi")) return "RN01165";
   if (norm.includes("pradeep")) return "RN01140";
   return "";
 }

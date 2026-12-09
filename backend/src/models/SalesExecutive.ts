@@ -52,7 +52,7 @@ export function getSalesExecutiveModel(): Model<ISalesExecutive> {
 export const INITIAL_SALES_EXECUTIVES = [
   {
     name: "Arpita",
-    employeeCode: "ML0099",
+    employeeCode: "RN00722",
     mobile: "+91 93155 96055",
     area: "Delhi NCR, UP, Bihar & Jharkhand",
     state: "UP / Bihar / Delhi NCR / Jharkhand",
@@ -124,7 +124,7 @@ export const INITIAL_SALES_EXECUTIVES = [
   },
   {
     name: "Khusi",
-    employeeCode: "ML00000",
+    employeeCode: "RN01165",
     mobile: "+91 80765 55914",
     area: "Andhra Pradesh & Telangana (Hyderabad)",
     state: "Andhra Pradesh / Telangana",
@@ -206,6 +206,34 @@ export async function seedSalesExecutivesIfEmpty(): Promise<void> {
           }
           await existing.save();
         }
+      }
+
+      // Sync employeeCode for seeded B2B Sales Executives if missing or outdated placeholder
+      for (const initExec of INITIAL_SALES_EXECUTIVES) {
+        if (!initExec.employeeCode) continue;
+        const clean10 = initExec.mobile.replace(/\D/g, "").slice(-10);
+        await Model.updateMany(
+          {
+            $and: [
+              {
+                $or: [
+                  { name: new RegExp(`^${initExec.name}$`, "i") },
+                  { mobile: new RegExp(`${clean10}$`) },
+                ],
+              },
+              {
+                $or: [
+                  { employeeCode: { $exists: false } },
+                  { employeeCode: "" },
+                  { employeeCode: null },
+                  { employeeCode: "ML00000" },
+                  { employeeCode: "ML0099" },
+                ],
+              },
+            ],
+          },
+          { $set: { employeeCode: initExec.employeeCode } }
+        );
       }
 
       // Migrate existing records: ensure role is SALES and pinHash exists
