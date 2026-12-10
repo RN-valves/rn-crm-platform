@@ -61,7 +61,13 @@ export function formatLeadForSheet(lead: any) {
   const notesArr = Array.isArray(lead.internalNotes) ? lead.internalNotes : [];
   const latestNote = notesArr.length > 0 ? notesArr[notesArr.length - 1] : lead.requirementDescription || "";
   const assignedExec = lead.assignedEmployeeName || "Unassigned";
-  const empCode = lead.employeeCode || resolveEmployeeCode(assignedExec);
+  const rawEmpCode = String(lead.employeeCode || "").trim() || resolveEmployeeCode(assignedExec);
+  const empCode =
+    rawEmpCode === "ML0099"
+      ? "RN00722"
+      : rawEmpCode === "ML00000"
+      ? "RN01165"
+      : rawEmpCode;
   const cleanPhone10 = stripIndiaPrefix(lead.phone || "");
 
   return {
