@@ -56,6 +56,21 @@ export function resolveEmployeeCode(execName: string): string {
   return "";
 }
 
+export function mapCustomerTypeForSheet(rawType: string, isEcomm = false): string {
+  const clean = String(rawType || "").trim();
+  if (!clean) {
+    return isEcomm ? "Personal Use" : "Dealer";
+  }
+  const lower = clean.toLowerCase();
+  if (lower === "distributor" || lower === "distributer") {
+    return "Channel partner";
+  }
+  if (lower === "other" || lower === "others") {
+    return "Others";
+  }
+  return clean;
+}
+
 export function formatLeadForSheet(lead: any) {
   const isEcomm = isEcommerceLead(lead);
   const notesArr = Array.isArray(lead.internalNotes) ? lead.internalNotes : [];
@@ -69,6 +84,7 @@ export function formatLeadForSheet(lead: any) {
       ? "RN01165"
       : rawEmpCode;
   const cleanPhone10 = stripIndiaPrefix(lead.phone || "");
+  const sheetCustomerType = mapCustomerTypeForSheet(lead.businessType, isEcomm);
 
   return {
     leadNumber: lead.leadNumber || String(lead._id || ""),
@@ -83,7 +99,7 @@ export function formatLeadForSheet(lead: any) {
     customerName: lead.customerName || "Customer",
     businessName: lead.businessName || "",
     phone: cleanPhone10,
-    businessType: lead.businessType || (isEcomm ? "Personal Use" : "Dealer"),
+    businessType: sheetCustomerType,
     productCategory: lead.productCategory || "All Categories",
     pincode: lead.pincode || "",
     employeeCode: empCode,

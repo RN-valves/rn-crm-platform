@@ -71,9 +71,12 @@ function upsertRow(ss, l) {
   }
 
   var cleanPhone = String(l.phone || "").replace(/^\\+?91[\\s\\-]?/, "");
+  var rawType = String(l.businessType || "").trim();
+  var lowerType = rawType.toLowerCase();
+  var sheetType = (lowerType === "distributor" || lowerType === "distributer") ? "Channel partner" : (lowerType === "other" || lowerType === "others") ? "Others" : rawType;
   var rowValues = isEcomm
-    ? [l.leadNumber, l.createdAt, l.businessType, l.customerName, cleanPhone, l.assignedExecutive, l.status, l.estimatedValue || 0, l.latestRemark || "", l.updatedAt]
-    : [l.leadNumber, l.createdAt, l.customerName, l.businessName || "", cleanPhone, l.businessType, l.productCategory, l.pincode || "", l.employeeCode || l.state || "", l.assignedExecutive, l.status, l.estimatedValue || 0, l.followupDate || "", l.lossReason || "", l.latestRemark || "", l.updatedAt];
+    ? [l.leadNumber, l.createdAt, sheetType, l.customerName, cleanPhone, l.assignedExecutive, l.status, l.estimatedValue || 0, l.latestRemark || "", l.updatedAt]
+    : [l.leadNumber, l.createdAt, l.customerName, l.businessName || "", cleanPhone, sheetType, l.productCategory, l.pincode || "", l.employeeCode || l.state || "", l.assignedExecutive, l.status, l.estimatedValue || 0, l.followupDate || "", l.lossReason || "", l.latestRemark || "", l.updatedAt];
 
   var lastRow = sheet.getLastRow();
   var targetRowIndex = -1;
