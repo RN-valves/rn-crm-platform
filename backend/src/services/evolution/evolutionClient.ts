@@ -272,28 +272,31 @@ export class EvolutionClient {
    * automatically triggers POST /instance/restart/RNchat so WhatsApp replies never stall.
    */
   startWatchdog(intervalMs: number = 90000): void {
-    let connectingStreak = 0;
+    let downStreak = 0;
     const checkAndHeal = async () => {
       try {
         const { state } = await this.getConnectionState();
         if (state === "open") {
-          connectingStreak = 0;
+          downStreak = 0;
           return;
         }
-        if (state === "connecting") {
-          connectingStreak += 1;
+        if (state === "connecting" || state === "close") {
+          downStreak += 1;
           console.warn(
-            `⚠️ [EvolutionWatchdog] Instance '${this.instanceName}' is in 'connecting' state (streak=${connectingStreak}).`
+            `⚠️ [EvolutionWatchdog] Instance '${this.instanceName}' is in '${state}' state (streak=${downStreak}).`
           );
-          if (connectingStreak >= 2) {
+          // Retry after 2 consecutive failed checks, then back off to every 10 checks (~15 min) if QR re-link is needed
+          if (downStreak === 2 || (downStreak > 2 && downStreak % 10 === 0)) {
             console.log(
-              `🔄 [EvolutionWatchdog] Auto-restarting stuck instance '${this.instanceName}'...`
+              `🔄 [EvolutionWatchdog] Auto-restarting disconnected instance '${this.instanceName}' (state='${state}')...`
             );
             const res = await this.restartInstance();
             console.log(
               `✅ [EvolutionWatchdog] Auto-restart result for '${this.instanceName}': state='${res.state}'`
             );
-            connectingStreak = 0;
+            if (res.state === "open") {
+              downStreak = 0;
+            }
           }
         }
       } catch (e: any) {
