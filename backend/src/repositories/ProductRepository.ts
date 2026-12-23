@@ -318,8 +318,8 @@ export class ProductRepository {
     if (!Catalogue) {
       return [
         {
-          name: "RN Valves & Faucets Complete Product Catalogue",
-          pdf: "https://rnvalves.media/catalogues/RN_Valves_Complete_Catalogue.pdf",
+          name: "RN Valves & Faucets Complete Product Catalogue (Ver 3.6)",
+          pdf: "https://github.com/RN-valves/rn-crm-platform/releases/download/catalogue-v3.6/RN_Price_List_Ver_3.6_May_2026.pdf",
         },
       ];
     }
@@ -344,8 +344,8 @@ export class ProductRepository {
     if (!allCatalogues || allCatalogues.length === 0) {
       return [
         {
-          name: "RN Valves & Faucets Complete Product Catalogue",
-          pdf: "https://rnvalves.com/catalogues/RN_Valves_Complete_Catalogue.pdf",
+          name: "RN Valves & Faucets Complete Product Catalogue (Ver 3.6)",
+          pdf: "https://github.com/RN-valves/rn-crm-platform/releases/download/catalogue-v3.6/RN_Price_List_Ver_3.6_May_2026.pdf",
         },
       ];
     }

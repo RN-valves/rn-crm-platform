@@ -159,9 +159,10 @@ export class EvolutionClient {
     }
 
     const url = `${this.baseUrl}/message/sendMedia/${this.instanceName}`;
-    const payload = {
+    const payload: Record<string, any> = {
       number: targetNumber,
       mediatype: params.mediaType,
+      mimetype: params.mediaType === "document" ? "application/pdf" : undefined,
       media: params.mediaUrl,
       caption: params.caption || "",
       fileName: params.fileName,
@@ -173,7 +174,7 @@ export class EvolutionClient {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
 
       const response = await fetch(url, {
         method: "POST",

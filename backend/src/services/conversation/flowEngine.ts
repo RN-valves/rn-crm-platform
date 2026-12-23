@@ -467,10 +467,10 @@ export class FlowEngine {
 
       return {
         replyText: msg,
-        mediaUrl: "https://rnvalves.com/uploads/aboutus/rn-catalogue-price-list-compressedpdf5kvoaov0mh23c3e2iedvrd0qhliikm.pdf",
+        mediaUrl: CatalogueDirectory.masterPdfUrl,
         mediaType: "document",
-        mediaFileName: "RN_Valves_Complete_Catalogue_PriceList.pdf",
-        mediaCaption: "RN Valves & Faucets - Complete Product Catalogue & Price List",
+        mediaFileName: "RN_Price_List_Ver_3.6_May_2026.pdf",
+        mediaCaption: "RN Valves & Faucets - Complete Product Catalogue & Price List (Ver 3.6)",
       };
     }
 
@@ -917,7 +917,10 @@ export class FlowEngine {
           replyText: textResponse,
           mediaUrl: category.pdfUrl,
           mediaType: "document",
-          mediaFileName: `RN_Valves_${category.id}.pdf`,
+          mediaFileName:
+            category.id === "all_categories"
+              ? "RN_Price_List_Ver_3.6_May_2026.pdf"
+              : `RN_Valves_${category.id}.pdf`,
           mediaCaption: `RN Valves & Faucets - ${category.name} Catalogue`,
         };
       }
@@ -1499,9 +1502,12 @@ export class FlowEngine {
 
         return {
           replyText: finalMsg,
-          mediaUrl: cat ? cat.pdfUrl : "https://rnvalves.com/uploads/aboutus/rn-catalogue-price-list-compressedpdf5kvoaov0mh23c3e2iedvrd0qhliikm.pdf",
+          mediaUrl: cat ? cat.pdfUrl : CatalogueDirectory.masterPdfUrl,
           mediaType: "document",
-          mediaFileName: cat ? `RN_Valves_${cat.id}.pdf` : "RN_Valves_Complete_Catalogue_PriceList.pdf",
+          mediaFileName:
+            cat && cat.id !== "all_categories"
+              ? `RN_Valves_${cat.id}.pdf`
+              : "RN_Price_List_Ver_3.6_May_2026.pdf",
           mediaCaption: `RN Valves & Faucets - ${interestName} Catalogue`,
         };
       }
@@ -2306,10 +2312,10 @@ export class FlowEngine {
 
     return {
       replyText: customerMsg,
-      mediaUrl: "https://rnvalves.com/uploads/aboutus/rn-catalogue-price-list-compressedpdf5kvoaov0mh23c3e2iedvrd0qhliikm.pdf",
+      mediaUrl: CatalogueDirectory.masterPdfUrl,
       mediaType: "document",
-      mediaFileName: "RN_Valves_Complete_Catalogue_PriceList.pdf",
-      mediaCaption: "RN Valves & Faucets - Complete Product Catalogue & Price List",
+      mediaFileName: "RN_Price_List_Ver_3.6_May_2026.pdf",
+      mediaCaption: "RN Valves & Faucets - Complete Product Catalogue & Price List (Ver 3.6)",
     };
   }
 

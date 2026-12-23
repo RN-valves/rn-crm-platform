@@ -6,7 +6,8 @@ export interface CatalogueCategory {
 }
 
 export class CatalogueDirectory {
-  private static masterPdfUrl = "https://rnvalves.com/uploads/aboutus/rn-catalogue-price-list-compressedpdf5kvoaov0mh23c3e2iedvrd0qhliikm.pdf";
+  public static readonly masterPdfUrl =
+    "https://github.com/RN-valves/rn-crm-platform/releases/download/catalogue-v3.6/RN_Price_List_Ver_3.6_May_2026.pdf";
 
   private static categories: Record<string, CatalogueCategory> = {
     "1": {
@@ -42,7 +43,8 @@ export class CatalogueDirectory {
     "7": {
       id: "all_categories",
       name: "All Categories",
-      pdfUrl: "https://rnvalves.com/uploads/aboutus/rn-catalogue-price-list-compressedpdf5kvoaov0mh23c3e2iedvrd0qhliikm.pdf",
+      pdfUrl:
+        "https://github.com/RN-valves/rn-crm-platform/releases/download/catalogue-v3.6/RN_Price_List_Ver_3.6_May_2026.pdf",
     },
   };
 

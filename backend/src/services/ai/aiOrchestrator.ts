@@ -270,7 +270,9 @@ ${context ? `\nVerified Product / Catalog Context:\n${context}` : ""}`;
     if (lower.includes("catalogue") || lower.includes("catalog") || lower.includes("pdf") || lower.includes("brochure")) {
       const catalogues = await ProductRepository.getCatalogue();
       const pdf = catalogues.length > 0 ? catalogues[0] : null;
-      const pdfUrl = pdf?.pdf || "https://rnvalves.com/catalogues/RN_Valves_Complete_Catalogue.pdf";
+      const pdfUrl =
+        pdf?.pdf ||
+        "https://github.com/RN-valves/rn-crm-platform/releases/download/catalogue-v3.6/RN_Price_List_Ver_3.6_May_2026.pdf";
 
       let reply = "";
       if (lang === "hi" || lang === "hinglish") {
