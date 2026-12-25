@@ -971,8 +971,15 @@ function LeadDistributionInner() {
                             className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
                           >
                             <td className="px-6 py-4">
-                              <div className="font-bold text-slate-900 dark:text-white text-sm">
-                                {ex.name}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-bold text-slate-900 dark:text-white text-sm">
+                                  {ex.name}
+                                </span>
+                                {ex.employeeCode && (
+                                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
+                                    {ex.employeeCode}
+                                  </span>
+                                )}
                               </div>
                               <span className="text-[10px] text-slate-400">RN Sales Executive</span>
                             </td>
@@ -980,7 +987,11 @@ function LeadDistributionInner() {
                               <span className="font-medium text-slate-700 dark:text-slate-300">
                                 {ex.state}
                               </span>
-                              <p className="text-[10px] text-slate-400 truncate max-w-xs">{ex.area}</p>
+                              {ex.area && ex.area !== ex.state && (
+                                <p className="text-[10px] text-slate-400 truncate max-w-xs" title={ex.area}>
+                                  {ex.area}
+                                </p>
+                              )}
                             </td>
                             <td className="px-6 py-4 font-mono font-medium text-slate-600 dark:text-slate-300">
                               <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">

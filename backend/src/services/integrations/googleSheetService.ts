@@ -46,13 +46,16 @@ export function stripIndiaPrefix(phone: string): string {
 export function resolveEmployeeCode(execName: string): string {
   const norm = String(execName || "").trim().toLowerCase();
   if (!norm || norm === "unassigned") return "";
+  if (norm.includes("gaurav mishra")) return "RN01178-S";
+  if (norm.includes("gaurav")) return "RN1009";
   if (norm.includes("amit") && !norm.includes("patel")) return "ML00009";
   if (norm.includes("vinod")) return "ML00005";
   if (norm.includes("danish")) return "582";
-  if (norm.includes("gaurav")) return "RN1009";
   if (norm.includes("arpita")) return "RN00722";
   if (norm.includes("khusi") || norm.includes("khushi")) return "RN01165";
   if (norm.includes("pradeep")) return "RN01140";
+  if (norm.includes("abhay")) return "RN01153";
+  if (norm.includes("pavani")) return "1026";
   return "";
 }
 

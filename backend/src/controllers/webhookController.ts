@@ -182,6 +182,7 @@ async function processMessageDirectly(messageData: any, remoteJid: string, pushN
     "9315600189",
     "9870288812",
     "8076555914",
+    "9667182910", // Abhay Deo Singh
     "9315603920", // Kanika E-Commerce
     "9625314298", // Tammana E-Commerce
     "8882710190", // HR Department

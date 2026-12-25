@@ -11,6 +11,7 @@ import {
   INITIAL_SALES_EXECUTIVES,
   ECOMMERCE_EXECUTIVES,
   seedSalesExecutivesIfEmpty,
+  normalizeExecutiveName,
 } from "../models/SalesExecutive.js";
 import { getMessageModel } from "../models/Message.js";
 import { evolutionClient } from "../services/evolution/evolutionClient.js";
@@ -26,7 +27,8 @@ const STAFF_PHONE_PATTERNS = [
   "9643308980", // Vinod
   "9315600189", // Danish
   "9870288812", // Pradeep
-  "8076555914", // Khusi
+  "8076555914", // Khushi Sethi / Pavani Avadutha
+  "9667182910", // Abhay Deo Singh
   "9315603920", // Kanika E-Commerce
   "9625314298", // Tammana E-Commerce
   "8882710190", // HR Department
@@ -39,17 +41,7 @@ function normalizePhone(p: string): string {
 }
 
 function normalizeRepName(name: string): string {
-  const norm = (name || "").trim().toLowerCase();
-  if (norm.includes("amit") && !norm.includes("patel")) return "Amit Kumar Sir";
-  if (norm.includes("arpita")) return "Arpita";
-  if (norm.includes("gaurav")) return "Gaurav";
-  if (norm.includes("vinod")) return "Vinod";
-  if (norm.includes("danish")) return "Danish";
-  if (norm.includes("pradeep")) return "Pradeep";
-  if (norm.includes("khusi") || norm.includes("khushi")) return "Khusi";
-  if (norm.includes("kanika")) return "Kanika E-commerce";
-  if (norm.includes("tammana") || norm.includes("tamanna")) return "Tammana E-commerce";
-  return name.trim();
+  return normalizeExecutiveName(name);
 }
 
 function isEcommerceLeadDoc(l: any): boolean {
@@ -367,7 +359,9 @@ export async function getDistributionAnalytics(req: Request, res: Response): Pro
 
     const totalLeadsCount = leads.length;
     const repDistribution = Object.values(repBuckets).map((b) => ({
+      _id: b.executive._id,
       name: b.executive.name,
+      employeeCode: b.executive.employeeCode || "",
       mobile: b.executive.mobile,
       area: b.executive.area,
       state: b.executive.state,

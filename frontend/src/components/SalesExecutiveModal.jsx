@@ -32,6 +32,7 @@ export default function SalesExecutiveModal({ isOpen, onClose, onUpdated }) {
   const [currentId, setCurrentId] = useState(null);
   const [formData, setFormData] = useState({
     name: "",
+    employeeCode: "",
     mobile: "",
     state: "",
     area: "",
@@ -68,10 +69,12 @@ export default function SalesExecutiveModal({ isOpen, onClose, onUpdated }) {
     setCurrentId(null);
     setFormData({
       name: "",
+      employeeCode: "",
       mobile: "+91 ",
       state: "",
       area: "",
       pinPrefixes: "",
+      pin: "1234",
       isActive: true,
       isDefaultFallback: false,
     });
@@ -83,6 +86,7 @@ export default function SalesExecutiveModal({ isOpen, onClose, onUpdated }) {
     setCurrentId(exec._id);
     setFormData({
       name: exec.name || "",
+      employeeCode: exec.employeeCode || "",
       mobile: exec.mobile || "",
       state: exec.state || "",
       area: exec.area || "",
@@ -107,6 +111,7 @@ export default function SalesExecutiveModal({ isOpen, onClose, onUpdated }) {
     try {
       const payload = {
         name: formData.name.trim(),
+        employeeCode: (formData.employeeCode || "").trim(),
         mobile: formData.mobile.trim(),
         state: formData.state.trim(),
         area: formData.area.trim(),
@@ -201,9 +206,18 @@ export default function SalesExecutiveModal({ isOpen, onClose, onUpdated }) {
                 label="Executive Full Name *"
                 type="text"
                 required
-                placeholder="e.g. Arpita or Gaurav"
+                placeholder="e.g. Arpita Srivastava"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              />
+
+              <Input
+                label="Employee Code"
+                type="text"
+                placeholder="e.g. RN00722, RN01153, 1026"
+                value={formData.employeeCode || ""}
+                onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value })}
+                icon={Hash}
               />
 
               <Input
@@ -217,19 +231,21 @@ export default function SalesExecutiveModal({ isOpen, onClose, onUpdated }) {
               />
 
               <Input
-                label="Assigned State / Primary Region *"
+                label="Assigned States / Primary Region *"
                 type="text"
                 required
-                placeholder="e.g. UP / Bihar / Delhi NCR"
+                placeholder="e.g. Bihar, Delhi, Jharkhand, Uttar Pradesh, Haryana"
                 value={formData.state}
                 onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                 icon={MapPin}
               />
+            </div>
 
+            <div>
               <Input
-                label="Detailed Territory / Area"
+                label="Detailed Territory / Data Rights Notes"
                 type="text"
-                placeholder="e.g. North Zone & Wholesale Traders"
+                placeholder="e.g. Additional state access or territory notes"
                 value={formData.area}
                 onChange={(e) => setFormData({ ...formData, area: e.target.value })}
               />
@@ -337,6 +353,11 @@ export default function SalesExecutiveModal({ isOpen, onClose, onUpdated }) {
                         <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                           {exec.name}
                         </h4>
+                        {exec.employeeCode && (
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
+                            {exec.employeeCode}
+                          </span>
+                        )}
                         {exec.isDefaultFallback && (
                           <Badge variant="warning" size="xs">
                             Central Fallback

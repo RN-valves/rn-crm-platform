@@ -5,7 +5,7 @@ import { getConversationControlModel } from "../models/ConversationControl.js";
 import { getFollowupModel } from "../models/Followup.js";
 import { SalesRepDirectory } from "../services/conversation/salesRepDirectory.js";
 import { getCrmConnection } from "../database/connections.js";
-import { INITIAL_SALES_EXECUTIVES } from "../models/SalesExecutive.js";
+import { INITIAL_SALES_EXECUTIVES, normalizeExecutiveName } from "../models/SalesExecutive.js";
 import { getCorporateBotMongoFilter } from "../services/botFilter.js";
 
 // Short-lived micro-cache (6s) to eliminate redundant Atlas round-trips on rapid navigation
@@ -218,15 +218,15 @@ export async function getDashboardStats(req: Request, res: Response): Promise<vo
 
       const statsMap: Record<string, { leadsHandled: number; converted: number }> = {};
       repStatsRes.forEach((r: any) => {
-        let name = r._id;
-        if (name === "Amit Kumar") name = "Amit Kumar Sir";
+        const name = normalizeExecutiveName(r._id);
         if (!statsMap[name]) statsMap[name] = { leadsHandled: 0, converted: 0 };
         statsMap[name].leadsHandled += r.leadsHandled;
         statsMap[name].converted += r.converted;
       });
 
       agentPerformance = allExecsRes.map((exec: any, i: number) => {
-        const stat = statsMap[exec.name] || { leadsHandled: 0, converted: 0 };
+        const canonical = normalizeExecutiveName(exec.name);
+        const stat = statsMap[canonical] || statsMap[exec.name] || { leadsHandled: 0, converted: 0 };
         return {
           name: exec.name,
           leadsHandled: stat.leadsHandled,

@@ -49,91 +49,148 @@ export function getSalesExecutiveModel(): Model<ISalesExecutive> {
   return SalesExecutiveModel;
 }
 
+export function normalizeExecutiveName(name: string): string {
+  const norm = String(name || "").trim().toLowerCase();
+  if (!norm) return "";
+  if (norm.includes("gaurav mishra")) return "Gaurav Mishra";
+  if (norm.includes("gaurav")) return "Gaurav Khandelwal";
+  if (norm.includes("arpita")) return "Arpita Srivastava";
+  if (norm.includes("danish")) return "Danish Husain Ansari";
+  if (norm.includes("pradeep")) return "Pradeep";
+  if (norm.includes("vinod")) return "Vinod Kumar";
+  if (norm.includes("khusi") || norm.includes("khushi")) return "Khushi Sethi";
+  if (norm.includes("amit") && !norm.includes("patel")) return "Amit Kumar";
+  if (norm.includes("abhay")) return "Abhay Deo Singh";
+  if (norm.includes("pavani")) return "Pavani Avadutha";
+  if (norm.includes("kanika")) return "Kanika E-commerce";
+  if (norm.includes("tammana") || norm.includes("tamanna")) return "Tammana E-commerce";
+  return String(name || "").trim();
+}
+
 export const INITIAL_SALES_EXECUTIVES = [
   {
-    name: "Arpita",
+    name: "Arpita Srivastava",
     employeeCode: "RN00722",
     mobile: "+91 93155 96055",
-    area: "Delhi NCR, UP, Bihar & Jharkhand",
-    state: "UP / Bihar / Delhi NCR / Jharkhand",
-    pinPrefixes: ["11", "20", "21", "22", "23", "24", "25", "26", "27", "28", "80", "81", "82", "83", "84", "85"],
+    area: "Bihar, Delhi, Jharkhand, Uttar Pradesh, Haryana",
+    state: "Bihar, Delhi, Jharkhand, Uttar Pradesh, Haryana",
+    pinPrefixes: ["11", "12", "13", "20", "21", "22", "23", "24", "25", "26", "27", "28", "80", "81", "82", "83", "84", "85"],
     pin: "1234",
     isActive: true,
     isDefaultFallback: false,
     orderIndex: 1,
   },
   {
-    name: "Amit Kumar Sir",
-    employeeCode: "ML00009",
-    mobile: "+91 93151 60881",
-    area: "Haryana, Gujarat, Punjab, Odisha & Head Office",
-    state: "Haryana / Gujarat / Punjab / Odisha",
-    pinPrefixes: ["12", "13", "14", "15", "16", "17", "36", "37", "38", "39", "75", "76", "77"],
+    name: "Danish Husain Ansari",
+    employeeCode: "582",
+    mobile: "+91 93156 00189",
+    area: "Tamil Nadu, Kerala, Maharashtra",
+    state: "Tamil Nadu, Kerala, Maharashtra",
+    pinPrefixes: ["40", "41", "42", "43", "44", "60", "61", "62", "63", "64", "67", "68", "69"],
     pin: "1234",
     isActive: true,
-    isDefaultFallback: true,
+    isDefaultFallback: false,
     orderIndex: 2,
   },
   {
-    name: "Gaurav",
-    employeeCode: "RN1009",
-    mobile: "+91 93155 93842",
-    area: "Rajasthan, Madhya Pradesh & Chhattisgarh",
-    state: "Rajasthan / MP / Chhattisgarh",
-    pinPrefixes: ["30", "31", "32", "33", "34", "45", "46", "47", "48", "49"],
+    name: "Pradeep",
+    employeeCode: "RN01140",
+    mobile: "+91 98702 88812",
+    area: "Karnataka, Maharashtra, Chhattisgarh",
+    state: "Karnataka, Maharashtra, Chhattisgarh",
+    pinPrefixes: ["40", "41", "42", "43", "44", "49", "56", "57", "58", "59"],
     pin: "1234",
     isActive: true,
     isDefaultFallback: false,
     orderIndex: 3,
   },
   {
-    name: "Vinod",
+    name: "Vinod Kumar",
     employeeCode: "ML00005",
     mobile: "+91 96433 08980",
-    area: "Maharashtra, Kerala & Goa",
-    state: "Maharashtra / Kerala / Goa",
-    pinPrefixes: ["40", "41", "42", "43", "44", "67", "68", "69"],
+    area: "Karnataka, Maharashtra, Uttarakhand, Telangana",
+    state: "Karnataka, Maharashtra, Uttarakhand, Telangana",
+    pinPrefixes: ["24", "26", "40", "41", "42", "43", "44", "50", "56", "57", "58", "59"],
     pin: "1234",
     isActive: true,
     isDefaultFallback: false,
     orderIndex: 4,
   },
   {
-    name: "Danish",
-    employeeCode: "582",
-    mobile: "+91 93156 00189",
-    area: "West Bengal, Assam, Tamil Nadu & Jammu & Kashmir",
-    state: "WB / Assam / Tamil Nadu / Jammu & Kashmir",
-    pinPrefixes: ["18", "19", "60", "61", "62", "63", "64", "70", "71", "72", "73", "74", "78", "79"],
+    name: "Gaurav Khandelwal",
+    employeeCode: "RN1009",
+    mobile: "+91 93155 93842",
+    area: "Rajasthan, Chhattisgarh, Madhya Pradesh, Himachal Pradesh, Arunachal Pradesh",
+    state: "Rajasthan, Chhattisgarh, Madhya Pradesh, Himachal Pradesh, Arunachal Pradesh",
+    pinPrefixes: ["17", "30", "31", "32", "33", "34", "45", "46", "47", "48", "49"],
     pin: "1234",
     isActive: true,
     isDefaultFallback: false,
     orderIndex: 5,
   },
   {
-    name: "Pradeep",
-    employeeCode: "RN01140",
-    mobile: "+91 98702 88812",
-    area: "Karnataka Region",
-    state: "Karnataka",
-    pinPrefixes: ["56", "57", "58", "59"],
+    name: "Khushi Sethi",
+    employeeCode: "RN01165",
+    mobile: "+91 80765 55914",
+    area: "Andaman And Nicobar Islands, Assam, Chandigarh, Dadra And Nagar Haveli And Daman And Diu, Delhi, Goa, Gujarat, Haryana, Himachal Pradesh, Jammu And Kashmir, Jharkhand, Ladakh, Lakshadweep, Madhya Pradesh, Manipur, Meghalaya, Mizoram, Nagaland, Odisha, Puducherry, Punjab, Rajasthan, Sikkim, Tripura, Uttarakhand, West Bengal",
+    state: "Odisha, Goa, North-East & Multi-State Pan-India",
+    pinPrefixes: ["75", "76", "77", "79"],
     pin: "1234",
+    department: "B2B_SALES" as const,
     isActive: true,
     isDefaultFallback: false,
     orderIndex: 6,
   },
   {
-    name: "Khusi",
-    employeeCode: "RN01165",
+    name: "Amit Kumar",
+    employeeCode: "ML00009",
+    mobile: "+91 93151 60881",
+    area: "Haryana, Delhi, Gujarat, Punjab, Chandigarh",
+    state: "Haryana, Delhi, Gujarat, Punjab, Chandigarh",
+    pinPrefixes: ["11", "12", "13", "14", "15", "16", "36", "37", "38", "39"],
+    pin: "1234",
+    isActive: true,
+    isDefaultFallback: true,
+    orderIndex: 7,
+  },
+  {
+    name: "Abhay Deo Singh",
+    employeeCode: "RN01153",
+    mobile: "+91 96671 82910",
+    area: "Jharkhand, Bihar, Uttar Pradesh",
+    state: "Jharkhand, Bihar, Uttar Pradesh",
+    pinPrefixes: ["20", "21", "22", "23", "24", "25", "26", "27", "28", "80", "81", "82", "83", "84", "85"],
+    pin: "1234",
+    department: "B2B_SALES" as const,
+    isActive: true,
+    isDefaultFallback: false,
+    orderIndex: 8,
+  },
+  {
+    name: "Gaurav Mishra",
+    employeeCode: "RN01178-S",
+    mobile: "+91 93156 00189",
+    area: "Jammu And Kashmir, Tamil Nadu, West Bengal, Assam",
+    state: "Jammu And Kashmir, Tamil Nadu, West Bengal, Assam",
+    pinPrefixes: ["18", "19", "60", "61", "62", "63", "64", "70", "71", "72", "73", "74", "78"],
+    pin: "1234",
+    department: "B2B_SALES" as const,
+    isActive: true,
+    isDefaultFallback: false,
+    orderIndex: 9,
+  },
+  {
+    name: "Pavani Avadutha",
+    employeeCode: "1026",
     mobile: "+91 80765 55914",
-    area: "Andhra Pradesh & Telangana (Hyderabad)",
-    state: "Andhra Pradesh / Telangana",
+    area: "Andhra Pradesh, Telangana",
+    state: "Andhra Pradesh, Telangana",
     pinPrefixes: ["50", "51", "52", "53"],
     pin: "1234",
     department: "B2B_SALES" as const,
     isActive: true,
     isDefaultFallback: false,
-    orderIndex: 7,
+    orderIndex: 10,
   },
 ];
 
@@ -208,32 +265,44 @@ export async function seedSalesExecutivesIfEmpty(): Promise<void> {
         }
       }
 
-      // Sync employeeCode for seeded B2B Sales Executives if missing or outdated placeholder
+      // Sync & upsert all 10 seeded B2B Sales Executives (employeeCode, full name, states, PIN prefixes)
+      const existingB2b = await Model.find({ department: { $ne: "ECOMMERCE" } });
       for (const initExec of INITIAL_SALES_EXECUTIVES) {
-        if (!initExec.employeeCode) continue;
-        const clean10 = initExec.mobile.replace(/\D/g, "").slice(-10);
-        await Model.updateMany(
-          {
-            $and: [
-              {
-                $or: [
-                  { name: new RegExp(`^${initExec.name}$`, "i") },
-                  { mobile: new RegExp(`${clean10}$`) },
-                ],
-              },
-              {
-                $or: [
-                  { employeeCode: { $exists: false } },
-                  { employeeCode: "" },
-                  { employeeCode: null },
-                  { employeeCode: "ML00000" },
-                  { employeeCode: "ML0099" },
-                ],
-              },
-            ],
-          },
-          { $set: { employeeCode: initExec.employeeCode } }
+        const matchedDoc = existingB2b.find(
+          (doc) =>
+            (initExec.employeeCode && doc.employeeCode === initExec.employeeCode) ||
+            normalizeExecutiveName(doc.name) === initExec.name
         );
+
+        if (!matchedDoc) {
+          await Model.create({
+            ...initExec,
+            department: "B2B_SALES",
+            role: "SALES",
+            pinHash: defaultPinHash,
+          });
+          console.log(`✅ [Seed] Added B2B Sales Executive: ${initExec.name} (${initExec.employeeCode})`);
+        } else {
+          let changed = false;
+          if (matchedDoc.name !== initExec.name) {
+            matchedDoc.name = initExec.name;
+            changed = true;
+          }
+          if (initExec.employeeCode && matchedDoc.employeeCode !== initExec.employeeCode) {
+            matchedDoc.employeeCode = initExec.employeeCode;
+            changed = true;
+          }
+          if (!matchedDoc.state || matchedDoc.state !== initExec.state) {
+            matchedDoc.state = initExec.state;
+            matchedDoc.area = initExec.area;
+            matchedDoc.pinPrefixes = initExec.pinPrefixes;
+            matchedDoc.orderIndex = initExec.orderIndex;
+            changed = true;
+          }
+          if (changed) {
+            await matchedDoc.save();
+          }
+        }
       }
 
       // Migrate existing records: ensure role is SALES and pinHash exists

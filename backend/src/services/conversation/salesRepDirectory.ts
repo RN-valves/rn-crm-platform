@@ -2,6 +2,7 @@ import { getSalesExecutiveModel, INITIAL_SALES_EXECUTIVES } from "../../models/S
 
 export interface SalesRep {
   name: string;
+  employeeCode?: string;
   mobile: string;
   area: string;
   state: string;
@@ -11,14 +12,16 @@ export interface SalesRep {
 
 export class SalesRepDirectory {
   public static defaultRep: SalesRep = {
-    name: "Amit Kumar Sir",
+    name: "Amit Kumar",
+    employeeCode: "ML00009",
     mobile: "+91 93151 60881",
     area: "Central Support / Head Office",
-    state: "Pan-India",
+    state: "Haryana, Delhi, Gujarat, Punjab, Chandigarh",
   };
 
   private static cachedExecutives: SalesRep[] = [...INITIAL_SALES_EXECUTIVES];
   private static lastCacheTime = 0;
+  private static prefixRoundRobin: Record<string, number> = {};
 
   /**
    * Refresh in-memory executive list from MongoDB
@@ -31,6 +34,7 @@ export class SalesRepDirectory {
         this.cachedExecutives = docs.map((d: any) => ({
           _id: String(d._id),
           name: d.name,
+          employeeCode: d.employeeCode || "",
           mobile: d.mobile,
           area: d.area,
           state: d.state,
@@ -42,6 +46,7 @@ export class SalesRepDirectory {
         if (fallback) {
           this.defaultRep = {
             name: fallback.name,
+            employeeCode: fallback.employeeCode || "",
             mobile: fallback.mobile,
             area: fallback.area || "Head Office",
             state: fallback.state || "Pan-India",
@@ -65,7 +70,7 @@ export class SalesRepDirectory {
   }
 
   /**
-   * Universal Fallback Rep (Amit Kumar Sir: +91 93151 60881)
+   * Universal Fallback Rep (Amit Kumar: +91 93151 60881)
    */
   static getFallbackRep(): SalesRep {
     return this.defaultRep;
@@ -73,6 +78,7 @@ export class SalesRepDirectory {
 
   /**
    * Map 6-digit Indian PIN Code to Regional Sales Manager
+   * Uses fair round-robin rotation when multiple executives share a state/PIN prefix.
    */
   static getRepByPin(pinCode: string): SalesRep {
     const cleanPin = pinCode.replace(/\D/g, "");
@@ -82,101 +88,39 @@ export class SalesRepDirectory {
 
     const prefix2 = cleanPin.substring(0, 2);
 
-    // 1. Dynamic Check against database-configured executives
+    // 1. Dynamic Check against database-configured executives (Round-Robin across shared territories)
     if (this.cachedExecutives && this.cachedExecutives.length > 0) {
-      const matched = this.cachedExecutives.find((exec) =>
-        exec.pinPrefixes && exec.pinPrefixes.includes(prefix2)
+      const matchedList = this.cachedExecutives.filter(
+        (exec) => exec.pinPrefixes && exec.pinPrefixes.includes(prefix2)
       );
-      if (matched) {
+      if (matchedList.length > 0) {
+        const turn = this.prefixRoundRobin[prefix2] || 0;
+        const chosen = matchedList[turn % matchedList.length];
+        this.prefixRoundRobin[prefix2] = turn + 1;
         return {
-          name: matched.name,
-          mobile: matched.mobile,
-          area: matched.area,
-          state: matched.state,
+          name: chosen.name,
+          employeeCode: chosen.employeeCode,
+          mobile: chosen.mobile,
+          area: chosen.area,
+          state: chosen.state,
         };
       }
     }
 
     // 2. Built-in Territorial Fallback Mapping
-    // Delhi NCR (11), UP (20-28), Bihar (80-85), Jharkhand (83) -> Arpita
-    if (
-      prefix2 === "11" ||
-      ["20", "21", "22", "23", "24", "25", "26", "27", "28"].includes(prefix2) ||
-      ["80", "81", "82", "83", "84", "85"].includes(prefix2)
-    ) {
+    const fallbackMatches = INITIAL_SALES_EXECUTIVES.filter((exec) =>
+      exec.pinPrefixes.includes(prefix2)
+    );
+    if (fallbackMatches.length > 0) {
+      const turn = this.prefixRoundRobin[prefix2] || 0;
+      const chosen = fallbackMatches[turn % fallbackMatches.length];
+      this.prefixRoundRobin[prefix2] = turn + 1;
       return {
-        name: "Arpita",
-        mobile: "+91 93155 96055",
-        area: prefix2 === "11" ? "Delhi NCR" : "UP / Bihar / Jharkhand Region",
-        state: "UP / Bihar / Delhi NCR / Jharkhand",
-      };
-    }
-
-    // Haryana, Punjab, Gujarat, Odisha -> Amit Kumar Sir
-    if (
-      ["12", "13", "14", "15", "16", "17", "36", "37", "38", "39", "75", "76", "77"].includes(prefix2)
-    ) {
-      return {
-        name: "Amit Kumar Sir",
-        mobile: "+91 93151 60881",
-        area: "Haryana / Punjab / Gujarat Region",
-        state: "Haryana / Gujarat / Punjab / Odisha",
-      };
-    }
-
-    // Rajasthan, MP, Chhattisgarh -> Gaurav
-    if (
-      ["30", "31", "32", "33", "34", "45", "46", "47", "48", "49"].includes(prefix2)
-    ) {
-      return {
-        name: "Gaurav",
-        mobile: "+91 93155 93842",
-        area: "Rajasthan / MP / Chhattisgarh Region",
-        state: "Rajasthan / MP / Chhattisgarh",
-      };
-    }
-
-    // Maharashtra, Kerala, Goa -> Vinod
-    if (
-      ["40", "41", "42", "43", "44", "67", "68", "69"].includes(prefix2)
-    ) {
-      return {
-        name: "Vinod",
-        mobile: "+91 96433 08980",
-        area: "Maharashtra & Kerala Region",
-        state: "Maharashtra / Kerala / Goa",
-      };
-    }
-
-    // Telangana, Andhra Pradesh -> Khusi
-    if (["50", "51", "52", "53"].includes(prefix2)) {
-      return {
-        name: "Khusi",
-        mobile: "+91 80765 55914",
-        area: "Andhra Pradesh / Telangana (Hyderabad)",
-        state: "Andhra Pradesh / Telangana",
-      };
-    }
-
-    // Karnataka -> Pradeep
-    if (["56", "57", "58", "59"].includes(prefix2)) {
-      return {
-        name: "Pradeep",
-        mobile: "+91 98702 88812",
-        area: "Karnataka Region",
-        state: "Karnataka",
-      };
-    }
-
-    // West Bengal, Assam, Tamil Nadu, Jammu & Kashmir -> Danish
-    if (
-      ["18", "19", "60", "61", "62", "63", "64", "70", "71", "72", "73", "74", "78", "79"].includes(prefix2)
-    ) {
-      return {
-        name: "Danish",
-        mobile: "+91 93156 00189",
-        area: "WB / Tamil Nadu / Assam / Jammu & Kashmir",
-        state: "WB / Assam / Tamil Nadu / Jammu & Kashmir",
+        name: chosen.name,
+        employeeCode: chosen.employeeCode,
+        mobile: chosen.mobile,
+        area: chosen.area,
+        state: chosen.state,
       };
     }
 

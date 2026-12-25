@@ -179,7 +179,8 @@ export function setupIncomingMessageWorker(): Worker {
         "9643308980", // Vinod
         "9315600189", // Danish
         "9870288812", // Pradeep
-        "8076555914", // Khusi
+        "8076555914", // Khushi Sethi / Pavani Avadutha
+        "9667182910", // Abhay Deo Singh
         "9315603920", // Kanika E-Commerce
         "9625314298", // Tammana E-Commerce
         "8882710190", // HR Department

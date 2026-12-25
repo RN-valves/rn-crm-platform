@@ -79,6 +79,7 @@ export async function login(req: Request, res: Response): Promise<void> {
         const exec = await ExecModel.findOne({
           $or: [
             { name: new RegExp(`^${escapeRegex(identifier)}$`, "i") },
+            { employeeCode: new RegExp(`^${escapeRegex(identifier)}$`, "i") },
             { email: identifier.toLowerCase() },
             ...phoneQueries,
           ],

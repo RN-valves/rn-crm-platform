@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { getSalesExecutiveModel, INITIAL_SALES_EXECUTIVES } from "../models/SalesExecutive.js";
+import { getSalesExecutiveModel, INITIAL_SALES_EXECUTIVES, normalizeExecutiveName } from "../models/SalesExecutive.js";
 import { getLeadModel } from "../models/Lead.js";
 import { SalesRepDirectory } from "../services/conversation/salesRepDirectory.js";
 
@@ -42,9 +42,7 @@ export async function getSalesExecutives(_req: Request, res: Response): Promise<
       ]);
 
       stats.forEach((s) => {
-        let name = s._id;
-        // Normalize "Amit Kumar" to "Amit Kumar Sir"
-        if (name === "Amit Kumar") name = "Amit Kumar Sir";
+        const name = normalizeExecutiveName(s._id);
 
         if (!leadStatsMap[name]) {
           leadStatsMap[name] = { leadsHandled: 0, converted: 0 };
@@ -57,7 +55,8 @@ export async function getSalesExecutives(_req: Request, res: Response): Promise<
     }
 
     const executivesWithStats = execs.map((exec) => {
-      const stat = leadStatsMap[exec.name] || { leadsHandled: 0, converted: 0 };
+      const canonical = normalizeExecutiveName(exec.name);
+      const stat = leadStatsMap[canonical] || leadStatsMap[exec.name] || { leadsHandled: 0, converted: 0 };
       return {
         ...exec,
         leadsHandled: stat.leadsHandled,
@@ -80,7 +79,7 @@ export async function getSalesExecutives(_req: Request, res: Response): Promise<
  */
 export async function createSalesExecutive(req: Request, res: Response): Promise<void> {
   try {
-    const { name, mobile, area, state, pinPrefixes, pin, isActive, isDefaultFallback } = req.body;
+    const { name, employeeCode, mobile, area, state, pinPrefixes, pin, isActive, isDefaultFallback } = req.body;
 
     if (!name || !mobile || !state) {
       res.status(400).json({ error: "Name, Mobile Number, and State/Territory are required." });
@@ -92,6 +91,7 @@ export async function createSalesExecutive(req: Request, res: Response): Promise
 
     const newExec = await Model.create({
       name: name.trim(),
+      employeeCode: (employeeCode || "").trim(),
       mobile: mobile.trim(),
       area: (area || "").trim(),
       state: state.trim(),
@@ -126,12 +126,13 @@ export async function createSalesExecutive(req: Request, res: Response): Promise
 export async function updateSalesExecutive(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params;
-    const { name, mobile, area, state, pinPrefixes, pin, isActive, isDefaultFallback, orderIndex } = req.body;
+    const { name, employeeCode, mobile, area, state, pinPrefixes, pin, isActive, isDefaultFallback, orderIndex } = req.body;
 
     const Model = getSalesExecutiveModel();
     const updateData: any = {};
 
     if (name !== undefined) updateData.name = name.trim();
+    if (employeeCode !== undefined) updateData.employeeCode = String(employeeCode).trim();
     if (mobile !== undefined) updateData.mobile = mobile.trim();
     if (area !== undefined) updateData.area = area.trim();
     if (state !== undefined) updateData.state = state.trim();
