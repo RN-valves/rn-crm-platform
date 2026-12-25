@@ -405,9 +405,34 @@ export async function runGoogleSheetCatchupOnce(): Promise<number> {
       .limit(25)
       .toArray();
 
-    for (const lead of pendingLeads) {
-      const ok = await syncLeadToGoogleSheet(lead);
-      if (ok) synced++;
+    const validPending = pendingLeads.filter((l) => !isCorporateBotNumber(l.phone));
+    if (validPending.length > 0) {
+      const formattedBatch = validPending.map(formatLeadForSheet);
+      const batchRes = await postToAppsScript(
+        cfg.webhookUrl,
+        {
+          action: "bulk_upsert",
+          leads: formattedBatch,
+        },
+        30000
+      );
+      if (batchRes.ok) {
+        synced = validPending.length;
+        await markLeadsSheetSynced(validPending.map((l) => l._id).filter(Boolean));
+        const Model = getIntegrationSettingModel();
+        await Model.updateOne(
+          { key: "google_sheets" },
+          {
+            $set: {
+              lastSyncedAt: new Date(),
+              lastSyncStatus: "success",
+              lastSyncMessage: `Auto-catchup synced ${synced} lead(s)`,
+            },
+            $inc: { totalSyncedCount: synced },
+          },
+          { upsert: true }
+        ).catch(() => {});
+      }
     }
 
     if (synced > 0) {

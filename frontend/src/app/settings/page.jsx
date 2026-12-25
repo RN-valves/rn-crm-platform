@@ -74,9 +74,21 @@ function upsertRow(ss, l) {
   var rawType = String(l.businessType || "").trim();
   var lowerType = rawType.toLowerCase();
   var sheetType = (lowerType === "distributor" || lowerType === "distributer") ? "Channel partner" : (lowerType === "other" || lowerType === "others") ? "Others" : rawType;
+  var lowExec = String(l.assignedExecutive || "").trim().toLowerCase();
+  var fallbackCode = lowExec.indexOf("gaurav mishra") > -1 ? "RN01178-S"
+    : lowExec.indexOf("gaurav") > -1 ? "RN1009"
+    : lowExec.indexOf("abhay") > -1 ? "RN01153"
+    : lowExec.indexOf("pavani") > -1 ? "1026"
+    : lowExec.indexOf("arpita") > -1 ? "RN00722"
+    : (lowExec.indexOf("khusi") > -1 || lowExec.indexOf("khushi") > -1) ? "RN01165"
+    : (lowExec.indexOf("amit") > -1 && lowExec.indexOf("patel") === -1) ? "ML00009"
+    : lowExec.indexOf("vinod") > -1 ? "ML00005"
+    : lowExec.indexOf("danish") > -1 ? "582"
+    : lowExec.indexOf("pradeep") > -1 ? "RN01140" : "";
+  var empCode = l.employeeCode || l.state || fallbackCode;
   var rowValues = isEcomm
     ? [l.leadNumber, l.createdAt, sheetType, l.customerName, cleanPhone, l.assignedExecutive, l.status, l.estimatedValue || 0, l.latestRemark || "", l.updatedAt]
-    : [l.leadNumber, l.createdAt, l.customerName, l.businessName || "", cleanPhone, sheetType, l.productCategory, l.pincode || "", l.employeeCode || l.state || "", l.assignedExecutive, l.status, l.estimatedValue || 0, l.followupDate || "", l.lossReason || "", l.latestRemark || "", l.updatedAt];
+    : [l.leadNumber, l.createdAt, l.customerName, l.businessName || "", cleanPhone, sheetType, l.productCategory, l.pincode || "", empCode, l.assignedExecutive, l.status, l.estimatedValue || 0, l.followupDate || "", l.lossReason || "", l.latestRemark || "", l.updatedAt];
 
   var lastRow = sheet.getLastRow();
   var targetRowIndex = -1;

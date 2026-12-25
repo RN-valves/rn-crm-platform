@@ -1,4 +1,5 @@
 import dns from "dns";
+import net from "net";
 import mongoose, { Connection } from "mongoose";
 import { config } from "../config/env.js";
 
@@ -21,10 +22,12 @@ try {
   dns.setDefaultResultOrder("ipv4first");
 } catch {}
 
-const publicDnsResolver = new dns.Resolver();
+const publicDnsResolver = new dns.Resolver({ timeout: 2500, tries: 2 });
 try {
   publicDnsResolver.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
 } catch {}
+
+const dnsCache = new Map<string, { ips: string[]; expiresAt: number }>();
 
 const originalLookup = dns.lookup;
 (dns as any).lookup = (hostname: string, options: any, callback: any) => {
@@ -32,33 +35,52 @@ const originalLookup = dns.lookup;
     callback = options;
     options = {};
   }
+  const wantAll = Boolean(options && typeof options === "object" && options.all);
+
   if (ATLAS_HOST_MAP[hostname]) {
     const ip = ATLAS_HOST_MAP[hostname];
-    if (options && options.all) {
-      return callback(null, [{ address: ip, family: 4 }]);
-    }
-    return callback(null, ip, 4);
+    return wantAll ? callback(null, [{ address: ip, family: 4 }]) : callback(null, ip, 4);
   }
 
-  const lookupOpts = typeof options === "object" && options !== null ? { ...options, family: options.family || 4 } : { family: 4 };
-  return originalLookup(hostname, lookupOpts, (err: any, address: any, family: any) => {
-    const hasValidAddress = Array.isArray(address) ? address.length > 0 : Boolean(address);
-    if (!err && hasValidAddress) {
-      return callback(null, address, family);
-    }
-    // Fallback to Google/Cloudflare Public IPv4 DNS if container DNS fails
-    publicDnsResolver.resolve4(hostname, (resErr, addresses) => {
-      if (!resErr && addresses && addresses.length > 0) {
-        if (options && options.all) {
-          return callback(
+  // Internal Docker service names (rn-crm-redis, chatwoot-web, localhost) or IP literals -> system lookup
+  const isInternalOrIp =
+    !hostname ||
+    net.isIP(hostname) !== 0 ||
+    hostname === "localhost" ||
+    !hostname.includes(".") ||
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".internal");
+
+  if (isInternalOrIp) {
+    return originalLookup(hostname, options, callback);
+  }
+
+  // Check 60s in-memory IPv4 DNS cache for public domains (script.google.com, script.googleusercontent.com, etc.)
+  const cached = dnsCache.get(hostname);
+  if (cached && cached.expiresAt > Date.now() && cached.ips.length > 0) {
+    return wantAll
+      ? callback(
+          null,
+          cached.ips.map((ip) => ({ address: ip, family: 4 }))
+        )
+      : callback(null, cached.ips[0], 4);
+  }
+
+  // Primary lookup via Google/Cloudflare Public IPv4 DNS so Alpine Docker 127.0.0.11 never stalls for 20s
+  publicDnsResolver.resolve4(hostname, (resErr, addresses) => {
+    if (!resErr && addresses && addresses.length > 0) {
+      dnsCache.set(hostname, { ips: addresses, expiresAt: Date.now() + 60000 });
+      return wantAll
+        ? callback(
             null,
             addresses.map((ip) => ({ address: ip, family: 4 }))
-          );
-        }
-        return callback(null, addresses[0], 4);
-      }
-      return originalLookup(hostname, options, callback);
-    });
+          )
+        : callback(null, addresses[0], 4);
+    }
+
+    const lookupOpts =
+      typeof options === "object" && options !== null ? { ...options, family: options.family || 4 } : { family: 4 };
+    return originalLookup(hostname, lookupOpts, callback);
   });
 };
 

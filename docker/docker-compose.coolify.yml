@@ -144,6 +144,9 @@ services:
       context: ../backend
       dockerfile: ../docker/backend.Dockerfile
     restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     depends_on:
       rn-crm-redis:
         condition: service_healthy
