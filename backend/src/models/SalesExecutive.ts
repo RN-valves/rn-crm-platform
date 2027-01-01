@@ -83,10 +83,10 @@ export const INITIAL_SALES_EXECUTIVES = [
   {
     name: "Danish Husain Ansari",
     employeeCode: "582",
-    mobile: "+91 93156 00189",
-    area: "Tamil Nadu, Kerala, Maharashtra",
-    state: "Tamil Nadu, Kerala, Maharashtra",
-    pinPrefixes: ["40", "41", "42", "43", "44", "60", "61", "62", "63", "64", "67", "68", "69"],
+    mobile: "+91 98701 99883",
+    area: "Tamil Nadu, Kerala, Rajasthan",
+    state: "Tamil Nadu, Kerala, Rajasthan",
+    pinPrefixes: ["30", "31", "32", "33", "34", "60", "61", "62", "63", "64", "67", "68", "69"],
     pin: "1234",
     isActive: true,
     isDefaultFallback: false,
@@ -120,9 +120,9 @@ export const INITIAL_SALES_EXECUTIVES = [
     name: "Gaurav Khandelwal",
     employeeCode: "RN1009",
     mobile: "+91 93155 93842",
-    area: "Rajasthan, Chhattisgarh, Madhya Pradesh, Himachal Pradesh, Arunachal Pradesh",
-    state: "Rajasthan, Chhattisgarh, Madhya Pradesh, Himachal Pradesh, Arunachal Pradesh",
-    pinPrefixes: ["17", "30", "31", "32", "33", "34", "45", "46", "47", "48", "49"],
+    area: "Chhattisgarh, Madhya Pradesh, Himachal Pradesh, Arunachal Pradesh",
+    state: "Chhattisgarh, Madhya Pradesh, Himachal Pradesh, Arunachal Pradesh",
+    pinPrefixes: ["17", "45", "46", "47", "48", "49"],
     pin: "1234",
     isActive: true,
     isDefaultFallback: false,
@@ -170,9 +170,9 @@ export const INITIAL_SALES_EXECUTIVES = [
     name: "Gaurav Mishra",
     employeeCode: "RN01178-S",
     mobile: "+91 93156 00189",
-    area: "Jammu And Kashmir, Tamil Nadu, West Bengal, Assam",
-    state: "Jammu And Kashmir, Tamil Nadu, West Bengal, Assam",
-    pinPrefixes: ["18", "19", "60", "61", "62", "63", "64", "70", "71", "72", "73", "74", "78"],
+    area: "Jammu And Kashmir, West Bengal, Assam",
+    state: "Jammu And Kashmir, West Bengal, Assam",
+    pinPrefixes: ["18", "19", "70", "71", "72", "73", "74", "78"],
     pin: "1234",
     department: "B2B_SALES" as const,
     isActive: true,
@@ -290,6 +290,10 @@ export async function seedSalesExecutivesIfEmpty(): Promise<void> {
           }
           if (initExec.employeeCode && matchedDoc.employeeCode !== initExec.employeeCode) {
             matchedDoc.employeeCode = initExec.employeeCode;
+            changed = true;
+          }
+          if (matchedDoc.mobile !== initExec.mobile) {
+            matchedDoc.mobile = initExec.mobile;
             changed = true;
           }
           if (!matchedDoc.state || matchedDoc.state !== initExec.state) {

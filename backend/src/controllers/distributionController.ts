@@ -25,7 +25,8 @@ const STAFF_PHONE_PATTERNS = [
   "9315596055", // Arpita
   "9315593842", // Gaurav
   "9643308980", // Vinod
-  "9315600189", // Danish
+  "9315600189", // Gaurav Mishra
+  "9870199883", // Danish Husain Ansari
   "9870288812", // Pradeep
   "8076555914", // Khushi Sethi / Pavani Avadutha
   "9667182910", // Abhay Deo Singh

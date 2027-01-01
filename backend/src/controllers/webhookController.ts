@@ -180,6 +180,7 @@ async function processMessageDirectly(messageData: any, remoteJid: string, pushN
     "9315593842",
     "9643308980",
     "9315600189",
+    "9870199883", // Danish Husain Ansari
     "9870288812",
     "8076555914",
     "9667182910", // Abhay Deo Singh
